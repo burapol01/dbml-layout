@@ -1,6 +1,6 @@
 # Settings and keyboard
 
-Video walkthrough: [Settings in 1.2.1 (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4).
+Video walkthrough: [Settings in 1.2.1 (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings-Light.mp4).
 
 ## Settings
 

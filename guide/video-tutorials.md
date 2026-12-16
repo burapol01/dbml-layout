@@ -4,7 +4,7 @@ Three silent 1080p videos with English on-screen instructions, captured in a sam
 
 ## New in 1.2.1: Settings
 
-[Download the updated settings walkthrough (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4). Silent, using the 1.2.1 settings bundle with synthetic data in Chromium. It shows folder search, display preferences, saving and reopening settings.
+[Download the updated settings walkthrough (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings-Light.mp4). Silent, using the 1.2.1 settings bundle with synthetic data in Chromium. It shows folder search, display preferences, saving and reopening settings. The main chapter matches the earlier light-theme videos. [Dark theme alternate](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4).
 
 The three parts below were recorded in 1.2.0 in Obsidian on macOS. Use the new walkthrough above for the updated settings screen.
 

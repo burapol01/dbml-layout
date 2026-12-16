@@ -18,7 +18,7 @@ Three silent, landscape videos for **DBML Layout 1.2.0**. Recorded in a sample v
 
 [Chapter times and practice tasks](guide/video-tutorials.md) · [คู่มือเริ่มต้นภาษาไทย](guide/quick-start-th.md)
 
-**New in 1.2.1:** [Settings walkthrough (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4) · [Release QA and checksums](guide/release-1.2.1-verification.md)
+**New in 1.2.1:** [Settings walkthrough (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings-Light.mp4) · [Release QA and checksums](guide/release-1.2.1-verification.md)
 
 ## Install in a test vault
 
