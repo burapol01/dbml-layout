@@ -1,6 +1,12 @@
-# Video tutorials for DBML Layout 1.2.0
+# Video tutorials for DBML Layout
 
 Three silent 1080p videos with English on-screen instructions, captured in a sample vault on Obsidian 1.15.1 for macOS. The MP4 links download from GitHub Releases. Start with the [manual installation guide](getting-started.md) or the [Thai quick start](quick-start-th.md). Use a copy of the [example files](../examples/) for practice.
+
+## New in 1.2.1: Settings
+
+[Download the updated settings walkthrough (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4). Silent, using the 1.2.1 settings bundle with synthetic data in Chromium. It shows folder search, display preferences, saving and reopening settings.
+
+The three parts below were recorded in 1.2.0 in Obsidian on macOS. Use the new walkthrough above for the updated settings screen.
 
 ## 1. Canvas and tables
 

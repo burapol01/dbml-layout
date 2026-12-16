@@ -1,6 +1,6 @@
 # Settings and keyboard
 
-Video walkthrough: [Settings and Markdown, 0:00](video-tutorials.md#3-settings-and-markdown).
+Video walkthrough: [Settings in 1.2.1 (0:37)](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-Settings.mp4).
 
 ## Settings
 
@@ -11,6 +11,8 @@ Video walkthrough: [Settings and Markdown, 0:00](video-tutorials.md#3-settings-a
 | Default folder for .dbml files | Where **Create a .dbml file** puts new files. **Auto** uses the active DBML diagram's folder. If another pane is active, it uses the vault root. |
 | Initial canvas view | **Fit diagram** or **100% (actual size)** when a diagram opens. |
 | Markdown scrolling | **Scroll the note** or **Pan the diagram** when you scroll over a Markdown preview. |
+
+Search folders by name or path, or select **Browse folders** to see the list. Press **Enter** to select the top match. **Use Auto** sets the default back to Auto. Changes take effect only after **Save**.
 
 ## Commands
 
