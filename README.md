@@ -184,6 +184,10 @@ The [manifest](manifest.json) sets **Obsidian 1.15.1** as the minimum and limits
 
 DBML Layout's own source is available under the [MIT License](LICENSE). [Third-party notices](vendor-notices/) apply separately to the bundled dependencies.
 
+## Support
+
+DBML Layout is free and open source. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/burapolussd) to support bug fixes, documentation, and future updates.
+
 ## Further reading
 
 [Getting started](guide/getting-started.md) · [Arranging diagrams](guide/arranging-diagrams.md) · [Editing diagrams](guide/editing-diagrams.md) · [Markdown previews](guide/markdown.md) · [Settings and keyboard](guide/settings-and-keyboard.md) · [Compatibility and privacy](guide/compatibility-and-privacy.md) · [Troubleshooting](guide/troubleshooting.md)
