@@ -1,5 +1,7 @@
 # Settings and keyboard
 
+Video walkthrough: [Settings and Markdown, 0:00](video-tutorials.md#3-settings-and-markdown).
+
 ## Settings
 
 **Settings → DBML Layout:**

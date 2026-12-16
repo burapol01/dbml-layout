@@ -6,16 +6,26 @@ Open a `.dbml` file as a database diagram in Obsidian. Follow relationships betw
 
 > **Desktop plugin.** Start with a disposable vault. The compatibility section below lists the environments verified so far.
 
-[Quick start](#quick-start) · [How to read DBML](#how-to-read-dbml) · [What gets saved](#what-gets-saved) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [คู่มือเริ่มต้นภาษาไทย](guide/quick-start-th.md)
+[Video tutorials](#video-tutorials) · [Quick start](#quick-start) · [How to read DBML](#how-to-read-dbml) · [What gets saved](#what-gets-saved) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [คู่มือเริ่มต้นภาษาไทย](guide/quick-start-th.md)
+
+## Video tutorials
+
+Three silent, landscape videos for **DBML Layout 1.2.0**. Recorded in a sample vault on Obsidian 1.15.1 for macOS, with English on-screen instructions.
+
+1. [Canvas and tables (2:51)](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-01-Canvas-and-Tables.mp4) — find and arrange tables, add a table, and edit columns.
+2. [Relationships and DBML (2:12)](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-02-Relationships-and-DBML.mp4) — create and remove references, adjust line routes, and recover a draft.
+3. [Settings and Markdown (1:52)](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-03-Settings-and-Markdown.mp4) — set defaults and use linked or inline diagrams in a note.
+
+[Chapter times and practice tasks](guide/video-tutorials.md) · [คู่มือเริ่มต้นภาษาไทย](guide/quick-start-th.md)
 
 ## Install in a test vault
 
 1. Create a disposable vault in Obsidian. Use this vault for the examples below.
-2. If you have the source, run `npm ci` and then `npm run build` from the repository root with Node.js and npm installed. The three plugin files appear in `release/`. If you already have those files from a trusted build, skip this step.
+2. Download and unzip the [1.2.0 desktop package](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-desktop.zip). No build is required.
 3. Quit Obsidian. In the test vault, create `.obsidian/plugins/dbml-layout/` and copy `main.js`, `manifest.json` and `styles.css` from the same build directly into it. The `.obsidian` folder may be hidden.
 4. Reopen the test vault. Under **Settings → Community plugins**, allow community plugins if Restricted mode is on, then enable **DBML Layout** in the installed list.
 
-For installation with a rollback copy, see [Getting started](guide/getting-started.md).
+For the source build and rollback instructions, see [Getting started](guide/getting-started.md).
 
 ## Quick start
 

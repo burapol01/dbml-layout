@@ -1,5 +1,7 @@
 # Editing diagrams
 
+Video walkthrough: [Canvas and tables](video-tutorials.md#1-canvas-and-tables) and [Relationships and DBML](video-tutorials.md#2-relationships-and-dbml).
+
 Select **Edit Schema** to start editing (it changes to **Done** while you edit). Text edits and relationship changes stay in a draft until you select **Save DBML**. **Revert Draft** discards those unsaved changes.
 
 **Save Table**, **Add Column** and **Change Type** write directly to the file. To review a change first, choose **Preview**, then **Save Changes** or **Cancel**. Pressing Enter in a form field can submit it. **Revert Draft** cannot undo a form save.

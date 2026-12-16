@@ -1,5 +1,7 @@
 # Markdown previews
 
+Video walkthrough: [Settings and Markdown, 0:38](video-tutorials.md#3-settings-and-markdown).
+
 Use a `dbml` or `dbml-layout` code block. Both work the same way. `dbml-layout` always belongs to DBML Layout; `dbml` is used only when no other plugin has claimed it first. The preview appears in **Reading View**, and in **Live Preview** when the cursor is outside the block. It's read-only.
 
 ## Link to a saved schema

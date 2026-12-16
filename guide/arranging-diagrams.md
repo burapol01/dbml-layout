@@ -1,5 +1,7 @@
 # Arranging diagrams
 
+Video walkthrough: [Canvas and tables](video-tutorials.md#1-canvas-and-tables) and [Relationships and DBML](video-tutorials.md#2-relationships-and-dbml).
+
 Arranging changes only where things are drawn. It never changes your `.dbml` file.
 
 ## Move around
