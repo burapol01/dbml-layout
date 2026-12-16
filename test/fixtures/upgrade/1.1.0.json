@@ -1,0 +1,35 @@
+{
+  "otherPlugin": {
+    "keep": true
+  },
+  "dbmlLayoutV1": {
+    "version": 1,
+    "files": {
+      "f:subfolder/orders.dbml": {
+        "t:[\"sales\",\"orders\"]": {
+          "x": 120,
+          "y": 90
+        }
+      },
+      "f:資料/注文.dbml": {
+        "t:[\"顧客\",\"注文\"]": {
+          "x": 260,
+          "y": 150
+        }
+      }
+    }
+  },
+  "dbmlEdgeLabelsV1": {
+    "f:subfolder/orders.dbml": {
+      "r:[\"orders\",[\"customer_id\"],\"customers\",[\"id\"],\"\"]": 0.27
+    },
+    "f:資料/注文.dbml": {
+      "r:[\"orders\",[\"customer_id\"],\"customers\",[\"id\"],\"\"]": 0.68
+    }
+  },
+  "dbmlLayoutSettingsV1": {
+    "folder": "projects",
+    "initialView": "actual",
+    "markdownScroll": "canvas"
+  }
+}

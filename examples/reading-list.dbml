@@ -1,0 +1,12 @@
+Table books {
+  id int [pk]
+  title varchar(120) [not null]
+}
+
+Table reading_entries {
+  id int [pk]
+  book_id int [not null]
+  started_on date
+}
+
+Ref: reading_entries.book_id > books.id

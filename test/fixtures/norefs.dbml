@@ -1,0 +1,10 @@
+Table a {
+  id int [pk]
+}
+Table b {
+  id int [pk]
+}
+Table c {
+  id int [pk]
+  x text
+}

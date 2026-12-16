@@ -1,0 +1,37 @@
+# Settings and keyboard
+
+## Settings
+
+**Settings → DBML Layout:**
+
+| Setting | Choices |
+| --- | --- |
+| Default folder for .dbml files | Where **Create a .dbml file** puts new files. **Auto** uses the active DBML diagram's folder. If another pane is active, it uses the vault root. |
+| Initial canvas view | **Fit diagram** or **100% (actual size)** when a diagram opens. |
+| Markdown scrolling | **Scroll the note** or **Pan the diagram** when you scroll over a Markdown preview. |
+
+## Commands
+
+Run them from the command palette, or give them hotkeys in **Settings → Hotkeys** (none are set by default).
+
+| Command | Does |
+| --- | --- |
+| Open a DBML diagram | Pick a `.dbml` file to open. |
+| Open current DBML file as a diagram | Opens the active `.dbml` file in DBML Layout. |
+| Create a .dbml file | Creates a new schema file. |
+| Toggle Edit Schema | Starts or ends editing. |
+| Save DBML | Writes the draft to the file. |
+| Save Positions | Keeps the current layout. |
+| Undo Layout | Undoes Beautiful or Auto Arrange. |
+| Find a Table | Moves to the search box. |
+
+## Keys in a diagram
+
+| Key | Does |
+| --- | --- |
+| Arrow keys | Move the focused table 12 px (Shift: 48 px). |
+| Ctrl/Cmd + A | Select every table. |
+| Escape | Clear the selection or highlight; cancel a drag. |
+| Delete | In Edit Schema mode, remove the selected relationship from the draft. |
+| Enter on a column's circle | Choose the other end of a new foreign key from a list. |
+| Enter / Shift + Enter in Find | Next match / move focus to the match. |

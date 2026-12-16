@@ -1,0 +1,24 @@
+// @pos key_table 120 40
+// @pos wide_table 800 100
+// @pos capped_table 120 450
+Table key_table {
+  id int [pk]
+}
+Table wide_table {
+  PendingRegistrationTrackingIdentifier "timestamp with time zone" [not null, unique]
+  StartDateTimestamp "timestamp with time zone" [not null]
+  parent_key int [not null]
+  a text
+  b text
+  c text
+  d text
+  e text
+  f text
+  g text
+  ExtremelyLongAdditionalNameToWidenTheTableAfterExpanding "timestamp with time zone"
+}
+Table capped_table {
+  name_VeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLongVeryLong "timestamp with time zone" [not null]
+}
+Ref: wide_table.parent_key > key_table.id
+

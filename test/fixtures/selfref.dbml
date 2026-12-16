@@ -1,0 +1,6 @@
+Table node {
+  id int [pk]
+  parent_id int
+  label text
+}
+Ref: node.parent_id > node.id

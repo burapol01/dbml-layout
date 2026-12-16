@@ -1,0 +1,57 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try {
+  const p=await browser.newPage({viewport:{width:1280,height:800}});
+  const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  const b=name=>p.getByRole('button',{name,exact:true});
+  const input=p.getByRole('textbox',{name:'DBML',exact:true});
+  const go=()=>p.goto('file://'+process.cwd()+'/index.html');
+  p.setDefaultTimeout(6000);
+  await go();await b('Edit Schema').waitFor();
+  const starting=await input.inputValue();
+  const draft=starting+'\nTable restored_canary { id int [pk] }\n';
+  await input.fill(draft);
+  await p.evaluate(async()=>{await view.onClose();await view.setState({file:testB.path});});
+  await p.getByText(/1 table · 0 relationships/).waitFor();
+  assert.equal(await b('Restore Draft').count(),0);
+  await p.evaluate(()=>view.setState({file:file.path}));
+  await b('Restore Draft').waitFor();
+  assert.equal(await input.inputValue(),starting);
+  assert.equal(await b('Save DBML').isDisabled(),true,'no auto-commit at recovery offer');
+  await b('Restore Draft').click();
+  assert.equal(await input.inputValue(),draft);
+  assert.equal(await p.evaluate(()=>window.saved),undefined);
+  assert.equal(await b('Save DBML').isDisabled(),false);
+  await b('Save DBML').click();
+  await p.waitForFunction(s=>window.saved===s,draft);
+  await p.evaluate(()=>view.setState({file:file.path}));
+  await p.locator('[data-table="restored_canary"]').waitFor();
+  assert.equal(await b('Restore Draft').count(),0,'successful save clears its recovery copy');
+  await p.evaluate(()=>localStorage.setItem('fixture-disk-dbml',window.saved));
+  await input.fill(draft+'\n// pending close and full reload');
+  await p.reload();
+  await b('Restore Draft').waitFor();
+  await b('Discard Local Draft').click();
+  assert.equal(await b('Restore Draft').count(),0);
+  const current=await input.inputValue();
+  await input.fill(current+'\n// needed for conflict review');
+  await p.evaluate(async()=>{
+    window.saved=src+'\n// external change';
+    await view.onClose();
+    await view.setState({file:file.path});
+  });
+  await b('View Draft').waitFor();
+  assert.equal(await b('Restore Draft').count(),0);
+  assert.equal(await b('Save DBML').isDisabled(),true);
+  assert.match(await input.inputValue(),/external change/);
+  await b('View Draft').click();
+  const copy=p.getByRole('textbox',{name:'Recovered DBML text',exact:true});
+  assert.match(await copy.inputValue(),/needed for conflict review/);
+  assert.equal(await copy.getAttribute('readonly'),'');
+  await b('Close').click();
+  assert.match(await p.evaluate(()=>window.saved),/external change/);
+  assert.deepEqual(errs,[]);
+  console.log('PASS: immediate close/switch, document isolation, explicit recovery/commit/clear, application-page reload, discard, conflict copy-only and no overwrites');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1;});

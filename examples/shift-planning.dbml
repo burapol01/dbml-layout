@@ -1,0 +1,21 @@
+Table planning.shift {
+  shift_day date [not null]
+  slot int [not null]
+
+  indexes {
+    (shift_day, slot) [pk]
+  }
+}
+
+Table planning.worker {
+  id int [pk]
+}
+
+Table ops.assignment {
+  id int [pk]
+  worker_id int [not null]
+  scheduled_day date [not null]
+  scheduled_slot int [not null]
+}
+
+Ref: ops.assignment.worker_id > planning.worker.id

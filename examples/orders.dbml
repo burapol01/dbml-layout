@@ -1,0 +1,18 @@
+// Synthetic training model. No data or database connection.
+Table ops.orders {
+  shop_id int
+  order_no int
+  placed_on date
+  indexes {
+    (shop_id, order_no) [pk]
+  }
+}
+
+Table ops.shipments {
+  shipment_id int [pk]
+  shop_id int
+  order_no int
+  shipped_on date
+}
+
+Ref: ops.shipments.(shop_id, order_no) > ops.orders.(shop_id, order_no)

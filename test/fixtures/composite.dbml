@@ -1,0 +1,21 @@
+Table orders {
+  shop_id int
+  order_no int
+  note text
+  indexes {
+    (shop_id, order_no) [pk]
+  }
+}
+Table lines {
+  id int [pk]
+  shop_id int
+  order_no int
+  qty int
+  shop_ref int
+}
+Table shops {
+  shop_id int [pk]
+  name text
+}
+Ref: lines.(shop_id, order_no) > orders.(shop_id, order_no)
+Ref: lines.shop_ref > shops.shop_id

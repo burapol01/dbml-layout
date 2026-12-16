@@ -1,0 +1,62 @@
+<meta charset=utf-8><link rel=stylesheet href=../../release/styles.css>
+<style>*{box-sizing:border-box}body{height:100vh;margin:0;--font-monospace:monospace;--font-interface:sans-serif;--background-secondary:#252831;--background-primary:#171a20;--text-normal:#eee;--interactive-accent:#66adff;--text-accent:#7fbcff;--text-muted:#9ea6b0;--text-faint:#778899;--background-modifier-border:#333841;--font-ui-small:13px;--font-ui-smaller:12px;--font-semibold:600;--text-warning:orange}button{color:white;background:#363944;border:0;padding:5px 9px;border-radius:5px}button.mod-cta{background:#315fc9}button:disabled{opacity:.6}</style>
+<div id="host" style="height:100%"></div><script>
+const commands=[], notices=[], module={exports:{}};
+Object.assign(HTMLElement.prototype,{
+ empty(){this.replaceChildren()},addClass(c){this.classList.add(c)},setText(t){this.textContent=t},
+ createEl(tag,{cls,text,attr}={}){const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;for(const [k,v] of Object.entries(attr||{}))el.setAttribute(k,v);this.append(el);return el},
+ createDiv(opts){return this.createEl('div',opts)}
+});
+const small=`// @pos users 120 30
+Table users {
+  id int [pk]
+  name text [not null]
+  email varchar(100) [unique]
+}
+
+Table orders {
+  id int [pk]
+  user_id int
+  amount int
+}`;
+const large = new URLSearchParams(location.search).has('large');
+const manyLabels = new URLSearchParams(location.search).has('duplicates');
+const src = large ? Array.from({length:62},(_,i)=>`Table Entity${String(i).padStart(2,'0')} {
+  id int [pk]
+  parent_id int
+  detail text
+  extra_id int
+}`).join('\n') + '\n' +
+  Array.from({length:61},(_,i)=>`Ref: Entity${String(i+1).padStart(2,'0')}.parent_id > Entity${String(Math.floor(i/4)).padStart(2,'0')}.id`).join('\n') +
+  '\nRef: Entity61.extra_id > Entity00.id' : small + (manyLabels ? `
+Table payments {
+  id int [pk]
+  user_id int
+}
+Ref: orders.user_id > users.id
+Ref: payments.user_id > users.id
+` : '');
+class TFile {constructor(){this.path=this.name='test.dbml';this.extension='dbml'}}
+const file=new TFile(), data={};
+class Plugin {
+ registerView(t,f){this.factory=f}
+ registerExtensions(list,type){this.ext=type}
+ registerMarkdownCodeBlockProcessor(tag,f){this.md=f}
+ addSettingTab(){} registerEvent(){} addCommand(c){commands.push(c)}
+ async loadData(){return structuredClone(data)}
+ async saveData(d){Object.assign(data,structuredClone(d))}
+}
+class FileView {
+ constructor(leaf){this.app=leaf.app;this.contentEl=host}
+ async setState(s){this.file=file; await this.onLoadFile(file)}
+}
+class Base{}
+const require=()=>({Plugin,FileView,TFile,Modal:Base,PluginSettingTab:Base,FuzzySuggestModal:Base,MarkdownRenderChild:class{constructor(el){this.containerEl=el}},Notice:class{constructor(m){notices.push(m)}}});
+</script><script src="../../release/main.js"></script><script>
+const plug=new module.exports.default();
+plug.app={workspace:{onLayoutReady:f=>f(),on(){}},vault:{read:async()=>window.saved??src+(location.search && !large && !manyLabels?'\nRef: orders.user_id > users.id':''),getAbstractFileByPath:p=>p===file.path?file:null,process:async(f,fn)=>{window.saved=fn(window.saved??(src+(location.search && !large && !manyLabels?'\nRef: orders.user_id > users.id':'')))}}};
+plug.onload();const view=plug.factory({app:plug.app});
+window.activeView=view;
+plug.app.workspace.getActiveViewOfType=type=>window.activeView instanceof type ? window.activeView : null;
+view.setState({file:file.path});
+</script>

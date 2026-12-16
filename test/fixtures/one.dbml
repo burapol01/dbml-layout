@@ -1,0 +1,4 @@
+Table solo {
+  id int [pk]
+  name text
+}

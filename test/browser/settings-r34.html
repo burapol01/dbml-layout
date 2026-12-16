@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../release/styles.css">
+<style>
+  body {font:16px system-ui; padding:20px; --text-normal:#252525; --interactive-accent:#0b57d0;
+    --background-primary:#fafafa; --background-modifier-active-hover:#dae6ff;}
+  #diagram {height:350px;width:740px}
+</style>
+<div id="settings"></div><div id="diagram"></div>
+<script>
+const module={exports:{}};
+const notices=[];
+let data={ dbmlLayoutSettingsV1:{folder:'../unsafe',initialView:'fit',markdownScroll:'page'},
+  dbmlLayoutV1:{version:1,files:{'f:demo.dbml':{'t:table':{x:20,y:60}}}},
+  other:{ preserved:[1,2,3] } };
+let readFails=false;
+class TFolder { constructor(path){ this.path=path;this.children=[]; } }
+class TFile {}
+const folders=new Map(['/', 'Design', 'Docs'].map(path=>[path,new TFolder(path)]));
+const vault={getRoot:()=>folders.get('/'),getAllLoadedFiles:()=>[...folders.values()],getAbstractFileByPath:p=>folders.get(p)};
+class Plugin {
+  addSettingTab(t){window.settingsTab=t;}
+  registerView(){} registerExtensions(){} registerEvent(){} addCommand(){}
+  async loadData(){if (readFails) throw Error('Offline'); return structuredClone(data);}
+  async saveData(value){data=structuredClone(value);}
+}
+class PluginSettingTab {constructor(){this.containerEl=document.getElementById('settings');}}
+class Base {}
+const require=()=>({Plugin,PluginSettingTab,TFolder,TFile,ItemView:Base,Modal:Base,FuzzySuggestModal:Base,Notice:class {constructor(m){notices.push(m)}}});
+Object.assign(HTMLElement.prototype,{
+  empty(){this.replaceChildren()},addClass(c){this.classList.add(c)},setText(t){this.textContent=t},
+  createEl(tag,{cls,text,attr}={}){const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;for(const [k,v] of Object.entries(attr||{}))el.setAttribute(k,v);this.append(el);return el},
+  createDiv(opts){return this.createEl('div',opts)}
+});
+</script>
+<script src="../../release/main.js"></script>
+<script src="settings-canvas-r34.js"></script>
+<script>
+const plug=new module.exports.default();
+plug.app={workspace:{onLayoutReady:f=>f(),on(){}},vault};
+plug.onload();
+void window.settingsTab.display();
+const source='// @pos account 10 10\n// @pos trip 1200 800\nTable account {\n  id int [pk]\n}\nTable trip {\n  id int [pk]\n}';
+let disposeDiagram;
+function showDiagram() {
+  disposeDiagram?.();
+  disposeDiagram=CanvasR34.renderDiagram(document.getElementById('diagram'),CanvasR34.parseDbml(source),
+    {source,initialView:plug.displayPrefs.initialView});
+}
+</script>
