@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Organize DBML Layout preferences into folder and display sections.
+- Keep the folder list out of the way until you search or choose Browse folders.
+- Show when settings are unsaved, saving, or up to date. Existing layouts and settings are kept.
+
 ## 1.2.0
 
 - Open and edit standalone DBML files on a diagram. Changes to the schema and saved positions are separate actions.
