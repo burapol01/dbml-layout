@@ -1121,3 +1121,38 @@
   font-size: var(--font-ui-small); padding: 2px 12px; height: 28px; width: auto;
 }
 .dbml-is-editing .dbml-unlink-btn:hover { background: color-mix(in srgb, var(--text-error) 12%, var(--background-primary)); }
+
+/* Preferences only: do not affect the diagram canvas or Create DBML modal. */
+.dbl-settings { display: grid; gap: 14px; max-width: 760px; }
+.dbl-settings-header, .dbl-settings-card, .dbl-settings-footer {
+  min-width: 0; border: 1px solid var(--background-modifier-border); border-radius: 12px;
+}
+.dbl-settings-header {
+  padding: 16px 18px; background: var(--background-secondary);
+  border-inline-start: 4px solid var(--interactive-accent);
+}
+.dbl-settings-kicker { color: var(--text-muted); font-size: .72em; font-weight: 650; letter-spacing: .09em; }
+.dbl-settings h2, .dbl-settings h3, .dbl-settings p { margin: 0; }
+.dbl-settings h2 { margin-block: 3px 4px; }
+.dbl-settings p, .dbl-settings small { color: var(--text-muted); line-height: 1.5; }
+.dbl-settings-card { display: grid; gap: 9px; padding: 14px 16px; }
+.dbl-settings-folder-state, .dbl-settings-folder-actions, .dbl-settings-footer {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+}
+.dbl-settings-folder-state {
+  padding: 8px 10px; border-radius: 7px; background: var(--background-secondary);
+  align-items: baseline; overflow-wrap: anywhere;
+}
+.dbl-settings-pending { color: var(--text-muted); font-size: .88em; }
+.dbl-settings-folder-actions input { flex: 1 1 15rem; min-width: 0; width: 100%; }
+.dbl-settings .dbl-folders:not([hidden]) { display: grid; gap: 4px; border: 1px solid var(--background-modifier-border); padding: 5px; border-radius: 8px; }
+.dbl-settings .dbl-folders button { box-shadow: none; }
+.dbl-settings .dbl-folders button[aria-pressed="true"] { border-inline-start: 3px solid var(--interactive-accent); }
+.dbl-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; padding-block: 9px; border-bottom: 1px solid var(--background-modifier-border); }
+.dbl-settings-row span { flex: 1 1 13rem; min-width: 0; }
+.dbl-settings-row small { display: block; }
+.dbl-settings-row select { width: 12rem; max-width: 100%; }
+.dbl-settings-footer { justify-content: space-between; padding: 8px 12px; background: var(--background-secondary); }
+.dbl-settings-footer [role="status"] { color: var(--text-muted); font-size: .88em; }
+.dbl-settings-footer button { min-width: 5.5rem; }
+.dbl-settings :is(button, input, select):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }

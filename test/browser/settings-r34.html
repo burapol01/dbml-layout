@@ -3,7 +3,11 @@
 <link rel="stylesheet" href="../../release/styles.css">
 <style>
   body {font:16px system-ui; padding:20px; --text-normal:#252525; --interactive-accent:#0b57d0;
-    --background-primary:#fafafa; --background-modifier-active-hover:#dae6ff;}
+    --background-primary:#fafafa; --background-secondary:#f1f3f8; --background-modifier-border:#d8dce5;
+    --text-muted:#535c6e; --background-modifier-active-hover:#dae6ff;}
+  @media(prefers-color-scheme:dark) { body { color:#edf0f7; background:#191b24; --text-normal:#edf0f7; --text-muted:#b3bccd;
+    --background-primary:#191b24; --background-secondary:#242734; --background-modifier-border:#393e50;
+    --background-modifier-active-hover:#374260; --interactive-accent:#97aaff; color-scheme:dark; } }
   #diagram {height:350px;width:740px}
 </style>
 <div id="settings"></div><div id="diagram"></div>

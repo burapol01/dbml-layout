@@ -88,7 +88,7 @@ function picker({ field, element, button }, folders, selected, choose) {
     if (best) select(best);
   });
   showResults();
-  return { search, results, clear() { selected = null; showResults(); } };
+  return { search, results, showResults, clear() { selected = null; showResults(); } };
 }
 
 const readFailure = 'Could not read DBML Layout settings. Open Settings → DBML Layout to retry.';
@@ -152,7 +152,11 @@ class FolderSettings extends PluginSettingTab {
       folders.find(item => item.path === stored.folder && available(vault, item));
     const current = element('strong');
     const pending = element('output');
+    pending.className = 'dbl-settings-pending';
     pending.setAttribute('aria-live', 'polite');
+    const saveState = element('span');
+    saveState.setAttribute('role', 'status');
+    let browseAll = false;
     const initialView = field('Initial canvas view', [['fit','Fit diagram'], ['actual','100% (actual size)']]);
     const markdownScroll = field('Markdown scrolling', [['page','Scroll the note'], ['canvas','Pan the diagram']]);
     initialView.value = stored.initialView;
@@ -164,8 +168,13 @@ class FolderSettings extends PluginSettingTab {
         'Selected folder: ' + label(draft?.path ?? null);
       save.disabled = saving || !(changedFolder() || initialView.value !== stored.initialView ||
         markdownScroll.value !== stored.markdownScroll);
-      reset.disabled = saving;
+      save.textContent = saving ? 'Saving…' : 'Save';
+      saveState.textContent = saving ? 'Saving your preferences.' :
+        save.disabled ? 'Settings are up to date.' : 'Unsaved changes';
+      reset.disabled = browse.disabled = saving;
       list.search.disabled = saving;
+      refreshResults();
+
       list.results.inert = saving;
       initialView.disabled = markdownScroll.disabled = saving;
     };
@@ -176,9 +185,28 @@ class FolderSettings extends PluginSettingTab {
       refresh();
       list.search.focus();
     });
+    const refreshResults = () => {
+      list.results.hidden = !browseAll && !list.search.value.trim();
+      browse.textContent = list.results.hidden ? 'Browse folders' : 'Hide folders';
+      browse.setAttribute('aria-expanded', String(!list.results.hidden));
+    };
+    const browse = button('Browse folders', () => {
+      if (list.results.hidden) browseAll = true;
+      else {
+        browseAll = false;
+        list.search.value = '';
+        list.showResults();
+      }
+      refreshResults();
+    });
+    list.results.id = 'dbl-settings-folder-results';
+    browse.setAttribute('aria-controls', list.results.id);
+    list.search.addEventListener('input', refreshResults);
     const reset = button('Use Auto', () => {
       if (saving) return;
       draft = null;
+      list.search.value = '';
+      browseAll = false;
       list.clear();
       refresh();
     });
@@ -212,19 +240,49 @@ class FolderSettings extends PluginSettingTab {
     refresh();
     function row(title, input, details) {
       const row = element('label');
-      row.className = 'dbl-preference';
-      row.append(element('strong', title), input, element('small', details));
+      row.className = 'dbl-settings-row';
+      const copy = element('span');
+      copy.append(element('b', title), element('small', details));
+      row.append(copy, input);
       return row;
     }
+    function section(title) {
+      const card = element('section');
+      card.className = 'dbl-settings-card';
+      const heading = element('h3', title);
+      card.append(heading);
+      return card;
+    }
     const panel = element('div');
-    panel.className = 'dbl-edit dbl-create';
-    panel.append(element('h3', 'Default folder for .dbml files'), current,
-      element('small', 'Auto uses the folder of the active .dbml canvas pane. If another pane is active, Auto uses the Vault root.'),
-      error, list.search, element('small', 'Click a result or press Enter to choose the top match.'), list.results, pending, reset,
-      element('h3', 'Display'),
-      row('Initial canvas view', initialView, 'Applies when you open a DBML canvas.'),
-      row('Markdown scrolling', markdownScroll, 'Applies when a note preview is rendered.'),
-      element('small', 'Colors follow your active Obsidian theme.'), save);
+    panel.className = 'dbl-settings';
+    const header = element('header');
+    header.className = 'dbl-settings-header';
+    const kicker = element('span', 'PLUGIN PREFERENCES');
+    kicker.className = 'dbl-settings-kicker';
+    header.append(kicker, element('h2', 'DBML Layout'),
+      element('p', 'Choose where new diagrams are saved and how they open.'));
+
+    const folder = section('Default folder for .dbml files');
+    const state = element('div');
+    state.className = 'dbl-settings-folder-state';
+    state.append(current, pending);
+    const actions = element('div');
+    actions.className = 'dbl-settings-folder-actions';
+    actions.append(list.search, browse, reset);
+    folder.append(element('small', 'Auto uses the folder of the active .dbml canvas pane, or the vault root if no canvas is active.'),
+      state, error, actions, list.results);
+
+    const display = section('Display');
+    display.append(
+      row('Initial canvas view', initialView, 'Fit the diagram to the window or start at actual size.'),
+      row('Markdown scrolling', markdownScroll, 'Choose whether scrolling moves the note or pans the diagram.'),
+      element('small', 'Colors follow your active Obsidian theme.'));
+
+    const footer = element('footer');
+    footer.className = 'dbl-settings-footer';
+    save.className = 'mod-cta';
+    footer.append(saveState, save);
+    panel.append(header, folder, display, footer);
     host.replaceChildren(panel);
   }
 }
