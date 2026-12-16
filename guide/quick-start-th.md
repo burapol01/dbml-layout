@@ -4,7 +4,7 @@
 
 **คลิปสอนแนวนอน ไม่มีเสียง:** [ผังและตาราง](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-01-Canvas-and-Tables.mp4) · [ความสัมพันธ์และ DBML](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-02-Relationships-and-DBML.mp4) · [การตั้งค่าและ Markdown](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-03-Settings-and-Markdown.mp4) · [เวลาของแต่ละบท](video-tutorials.md)
 
-1. **ติดตั้ง:** โหลด [ไฟล์ ZIP สำหรับเดสก์ท็อป 1.2.0](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-desktop.zip) แล้วแตกไฟล์ ปิด Obsidian แล้ววางโฟลเดอร์ `dbml-layout` ใน `.obsidian/plugins/` ของวอลต์ทดลอง เปิดวอลต์ใหม่แล้วเปิดใช้ **DBML Layout** ใน **Settings → Community plugins** ไม่ต้อง build เอง ดู[ขั้นตอนเต็ม](getting-started.md)
+1. **ติดตั้ง:** โหลด [ไฟล์ ZIP สำหรับเดสก์ท็อป 1.2.1](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-desktop.zip) แล้วแตกไฟล์ ปิด Obsidian แล้วสร้างโฟลเดอร์ `.obsidian/plugins/dbml-layout/` ในวอลต์ทดลอง วาง `main.js`, `manifest.json` และ `styles.css` จาก ZIP ลงในโฟลเดอร์นั้น เปิดวอลต์ใหม่แล้วเปิดใช้ **DBML Layout** ใน **Settings → Community plugins** ไม่ต้อง build เอง ดู[ขั้นตอนเต็ม](getting-started.md)
 2. **เปิดผัง:** คลิกไฟล์ `.dbml` ใน File explorer หรือใช้คำสั่ง **DBML Layout: Open a DBML diagram**
 3. **จัดผัง:** ลากตารางที่หัวการ์ด กด **Beautiful** ให้จัดและหลบเส้นให้ แล้วกด **Save Positions** ตำแหน่งตาราง ป้ายกำกับ และเส้นที่จัดเองภายในขอบเขตจะเก็บในข้อมูลของปลั๊กอิน ไม่แก้ไฟล์ DBML โดยปกติตำแหน่งที่บันทึกไว้จะย้ายตามเมื่อเปลี่ยนชื่อหรือย้ายไฟล์หรือโฟลเดอร์ใน Obsidian หากย้ายไม่สำเร็จ ให้ตรวจสอบข้อความแจ้งเตือน ดู[การจัดผัง](arranging-diagrams.md)
 

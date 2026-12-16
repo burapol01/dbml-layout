@@ -23,7 +23,7 @@ Three silent, landscape videos for **DBML Layout 1.2.0**. Recorded in a sample v
 ## Install in a test vault
 
 1. Create a disposable vault in Obsidian. Use this vault for the examples below.
-2. Download and unzip the [1.2.0 desktop package](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-desktop.zip). No build is required.
+2. Download and unzip the [1.2.1 desktop package](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-desktop.zip). No build is required.
 3. Quit Obsidian. In the test vault, create `.obsidian/plugins/dbml-layout/` and copy `main.js`, `manifest.json` and `styles.css` from the same build directly into it. The `.obsidian` folder may be hidden.
 4. Reopen the test vault. Under **Settings → Community plugins**, allow community plugins if Restricted mode is on, then enable **DBML Layout** in the installed list.
 

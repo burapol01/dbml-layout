@@ -2,7 +2,7 @@
 
 ## Install from the release
 
-1. Download and extract the [1.2.0 desktop package](https://github.com/burapol01/dbml-layout/releases/download/1.2.0/DBML-Layout-1.2.0-desktop.zip).
+1. Download and extract the [1.2.1 desktop package](https://github.com/burapol01/dbml-layout/releases/download/1.2.1/DBML-Layout-1.2.1-desktop.zip).
 2. Quit Obsidian. In a disposable vault, place the extracted `dbml-layout/` folder in `.obsidian/plugins/`. Check that `main.js`, `manifest.json` and `styles.css` sit directly inside `dbml-layout/`.
 3. Reopen the test vault. Under **Settings → Community plugins**, enable **DBML Layout**. No Node.js or Python is needed.
 4. Copy the [example files](../examples/) to an `examples/` folder at the root of the vault. Follow the [video tutorials](video-tutorials.md) or open a diagram using the instructions below.
