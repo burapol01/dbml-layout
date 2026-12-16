@@ -188,6 +188,8 @@ DBML Layout's own source is available under the [MIT License](LICENSE). [Third-p
 
 DBML Layout is free and open source. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/burapolussd) to support bug fixes, documentation, and future updates.
 
+<a href="https://buymeacoffee.com/burapolussd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="174"></a>
+
 ## Further reading
 
 [Getting started](guide/getting-started.md) · [Arranging diagrams](guide/arranging-diagrams.md) · [Editing diagrams](guide/editing-diagrams.md) · [Markdown previews](guide/markdown.md) · [Settings and keyboard](guide/settings-and-keyboard.md) · [Compatibility and privacy](guide/compatibility-and-privacy.md) · [Troubleshooting](guide/troubleshooting.md)
