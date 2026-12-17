@@ -112,7 +112,7 @@ export class TransferDialog extends Modal {
           const raw = await transferText(chosen);
           const converted = kind === 'sql' ? importMssql(raw) : {text: raw, warnings: []};
           const metrics = validateTransferDbml(converted.text);
-          record = {ext: 'dbml', ...converted, status: metrics.tables + ' tables · ' + metrics.links + ' relationships'};
+          record = {ext: 'dbml', ...converted, status: metrics.tables + (metrics.tables === 1 ? ' table · ' : ' tables · ') + metrics.links + (metrics.links === 1 ? ' relationship' : ' relationships')};
         } else {
           const diagram = this.getDiagram?.();
           if (!diagram || !diagram.alive()) throw new Error('Open a saved DBML diagram first. Save or revert any draft changes.');

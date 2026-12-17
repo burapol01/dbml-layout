@@ -20,6 +20,12 @@ const {chromium}=require('playwright-core'), assert=require('node:assert/strict'
     const out=()=>p.locator('dialog pre.dbl-transfer-preview');
     await p.goto(pathToFileURL(path.join(__dirname,'index.html')).href+'?linked');
     await b('Edit Schema').waitFor();
+    for (const width of [740,1400]) {
+      await p.setViewportSize({width,height:820});
+      const transfer=await b('Import / Export').boundingBox();
+      const copy=await b('Copy DBML').boundingBox();
+      assert.ok(transfer && copy && transfer.x + transfer.width <= copy.x + 0.1,'Transfer button does not overlap Copy DBML at '+width);
+    }
     await p.evaluate(()=>window.transferSeed('Protected.dbml','sentinel'));
     await open();
     assert.equal(await b('Save new file').isDisabled(),true);

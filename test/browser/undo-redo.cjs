@@ -385,7 +385,10 @@ const pass = (name, detail = '') => { results.push(name); console.log('PASS ' + 
     // 12. Line reshape and Connect FK (drag between columns, then Save DBML) are steps.
     {
       const p = await open(), t = tools(p);
-      const shape = () => p.locator('.dbml-edge').first().getAttribute('d');
+      // Camera recomputation can move a screen-derived anchor by less than 0.001 px.
+      // Keep an exact comparison of path commands and all visible geometry.
+      const shape = async () => (await p.locator('.dbml-edge').first().getAttribute('d'))
+        .replace(/-?\d+\.\d+/g, n => Number(n).toFixed(3));
       const d0 = await shape();
       await p.locator('.dbml-edge-hit').first().evaluate(el => el.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, button:0, buttons:1, clientX:1, clientY:1})));
       const handle = p.locator('.dbml-edge-handle').first(); await handle.waitFor();

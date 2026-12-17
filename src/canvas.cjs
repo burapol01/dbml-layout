@@ -17,6 +17,7 @@ const TOOL_ICONS = Object.freeze({
   reset: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
   undo: "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
   redo: "M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
+  transfer: "M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4",
   copy: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
   save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
   check: "M20 6L9 17l-5-5",
@@ -1107,9 +1108,9 @@ function renderDiagram(host, model, options = {}) {
   const arrangeGroup = group("arrange", "Arrange layout");
   const keepGroup = group("keep", "Keep changes");
   if (options.transfer) {
-    const transfer = keepGroup.createEl("button", {
-      text: "Import / Export", attr: { type: "button", title: "Import or export schema and images" },
-    });
+    const transfer = labelTool(keepGroup.createEl("button", {
+      attr: { type: "button", title: "Import or export schema and images" },
+    }), "transfer", "Import / Export", "Transfer");
     transfer.addEventListener("click", options.transfer);
   }
   const zoomGroup = viewGroup.createDiv({ cls: "dbml-segment" });
