@@ -90,6 +90,25 @@ const shots=process.argv[2]||process.env.RT_OUT;
     forward:anims.every(x=>+x.getAttribute('from')===0&&+x.getAttribute('to')>0&&x.getAttribute('attributeName')==='stroke-dashoffset'),
     sameRoutes:edges.every(e=>doc.querySelector(`path[d="${CSS.escape(e.getAttribute('d'))}"]`)||[...doc.querySelectorAll('path')].some(x=>x.getAttribute('d')===e.getAttribute('d')))};
   },{svg:text('svg|diagram'),anim:text('animated.svg|diagram')});
+  // Base-line dash = relationship kind, in the still and the animated SVG, in both color modes.
+  const dashes=await p.evaluate(variants=>{
+   const want={declared:null,codepath:'6 4',inferred:'2 4'};
+   const edges=[...document.querySelectorAll('.dbml-edge')].map(e=>({d:e.getAttribute('d'),tone:['declared','codepath','inferred'].find(t=>e.classList.contains('is-'+t))}));
+   const out={};
+   for (const [k,text] of Object.entries(variants)) {
+    const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+    const base=[...doc.querySelectorAll('path[stroke-width="2"]')];
+    out[k]={tones:edges.map(e=>e.tone),mismatch:edges.filter(e=>{
+     const el=base.find(x=>x.getAttribute('d')===e.d);
+     return !el || el.getAttribute('stroke-dasharray')!==want[e.tone];
+    }).map(e=>e.tone)};
+   }
+   return out;
+  },Object.fromEntries(['svg|clean','svg|diagram','animated.svg|clean','animated.svg|diagram'].map(k=>[k,text(k)])));
+  for (const [k,r] of Object.entries(dashes)) {
+   assert.ok(r.tones.includes('codepath') && r.tones.includes('inferred') && r.tones.includes('declared'),'sample has all three kinds');
+   assert.deepEqual(r.mismatch,[],k+': every base line keeps its kind’s dash (solid / 6 4 / 2 4)');
+  }
   const tint=(hex,a)=>'#'+[1,3,5].map(i=>Math.round(255+(parseInt(hex.slice(i,i+2),16)-255)*a).toString(16).padStart(2,'0')).join('');
   const groups=new Set();
   for (const [name,r] of Object.entries(check.result)) {
@@ -128,6 +147,6 @@ const shots=process.argv[2]||process.env.RT_OUT;
     await q.close();
    }
   }
-  console.log('export-colors: image-only option, preview = saved bytes ×6, grouped tint / ungrouped neutral, literal colors, PK → FK flow, routes kept, no writes');
+  console.log('export-colors: base-line dashes kept ×4, image-only option, preview = saved bytes ×6, grouped tint / ungrouped neutral, literal colors, PK → FK flow, routes kept, no writes');
  } finally { await b.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

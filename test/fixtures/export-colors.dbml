@@ -1,5 +1,5 @@
 // Export colors sample: a palette group, a TableGroup [color], a Table [headercolor],
-// two tables with no color, Thai names.
+// two tables with no color, Thai names; one INFERRED and one CODE_PATH (dashed) relationship.
 Table "ลูกค้า" {
   id int [pk]
   "ชื่อลูกค้า" varchar(100)
@@ -63,6 +63,6 @@ Ref: orders.customer_id > "ลูกค้า".id
 Ref: order_items.order_id > orders.id
 Ref: order_items.product_id > products.id
 Ref: products.category_id > categories.id
-Ref: audit_log.order_id > orders.id
-Ref: "หมายเหตุ".customer_id > "ลูกค้า".id
+Ref: audit_log.order_id > orders.id [note: 'kind: INFERRED']
+Ref: "หมายเหตุ".customer_id > "ลูกค้า".id [note: 'kind: CODE_PATH']
 Ref: "ผู้จัดส่ง".order_id > orders.id

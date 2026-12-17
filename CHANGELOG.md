@@ -2,7 +2,7 @@
 
 ## 1.2.4 (unreleased)
 
-- Export the diagram as an **Animated SVG** (`.animated.svg`): dots flow along each relationship from the parent key (PK) to the child key (FK), on the routes as you shaped them. It uses SVG animation only (no script or CSS), so it plays in Obsidian embeds and browsers.
+- Export the diagram as an **Animated SVG** (`.animated.svg`): dots flow along each relationship from the parent key (PK) to the child key (FK), on the routes as you shaped them, with solid and dashed lines kept as in the diagram. It uses SVG animation only (no script or CSS), so it plays in Obsidian embeds and browsers.
 - Redesigned the Import / Export dialog: Export/Import tabs, format cards, a clear destination with the file extension shown beside the name, and a fixed action bar.
 - Fix: where lines overlap, the selected line and its drag handles are now drawn above every other line, so a handle under another line can be grabbed.
 - Image exports (PNG, SVG, Animated SVG) offer **Export colors**: *Clean light* (default, unchanged) or *Diagram colors*, which puts each table’s color (header color or group color) on its header band and thin border while the tables and background stay light. Tables with no color of their own get a neutral grey. Relationship lines use a neutral color, and the flow dots one accent color. DBML and SQL exports have no color option.

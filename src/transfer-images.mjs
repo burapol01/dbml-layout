@@ -133,8 +133,10 @@ function outputParts(canvas, animated = false, colors = "clean") {
     const d = pathData(path);
     const stroke = tinted ? LINE_NEUTRAL : EDGE_COLORS[tone];
     lines.push('<path d="' + d + '" fill="none" stroke="' + stroke +
-      '" stroke-width="2" stroke-linecap="round"' + (dash && !animated ? ' stroke-dasharray="' + dash + '"' : '') +
+      '" stroke-width="2" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') +
       (animated && !tinted ? ' stroke-opacity=".55"' : '') + '><title>' + title + '</title></path>');
+    // The base line keeps its dash in Animated SVG too: the dash, not the color, tells the
+    // relationship kind (Diagram colors draws every line in one grey). Dots ride on top.
     // SMIL, not CSS or script: it plays wherever the SVG is shown as an image (Obsidian embeds, browsers).
     if (animated) flows.push('<path d="' + d + '" fill="none" stroke="' + (tinted ? FLOW_ACCENT : EDGE_COLORS[tone]) +
       '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 ' + FLOW_GAP + '"><animate attributeName="stroke-dashoffset" from="0" to="' +
