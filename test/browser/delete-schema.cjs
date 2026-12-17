@@ -1,0 +1,53 @@
+// Visual delete flows against the committed source, with no real vault.
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('playwright-core');
+const assert = require('node:assert/strict');
+const BASE = 'Table users {\n  id int [pk]\n}\n\nTable orders {\n  id int [pk]\n  user_id int\n}\n\nRef: orders.user_id > users.id\n';
+(async () => {
+  const browser = await chromium.launch({channel:'chrome', headless:true});
+  try {
+    const p = await browser.newPage({viewport:{width:1300,height:800}});
+    p.setDefaultTimeout(7000);
+    const url = pathToFileURL(path.join(__dirname,'index.html')).href;
+    await p.goto(url);
+    await p.evaluate(s => {localStorage.clear(); localStorage.setItem('fixture-disk-dbml', s);},BASE);
+    await p.goto(url);
+    const b = name => p.getByRole('button',{name,exact:true});
+    assert.equal(await b('Delete…').isVisible(),false,'only show Delete in schema edit mode');
+    await b('Edit Schema').click();
+    await b('Delete…').click();
+    await p.getByLabel('Table',{exact:true}).selectOption({label:'orders'});
+    await p.getByLabel('Item',{exact:true}).selectOption({label:'Column: user_id'});
+    await p.getByText('1 related foreign key relationship(s)',{exact:false}).waitFor();
+    await b('Cancel').click();
+    await b('Delete…').click();
+    await p.getByLabel('Table',{exact:true}).selectOption({label:'orders'});
+    await p.getByLabel('Item',{exact:true}).selectOption({label:'Column: user_id'});
+    await b('Confirm delete').click();
+    await p.waitForFunction(()=> typeof window.saved==='string' && !window.saved.includes('user_id'));
+    await b('Undo').click();
+    await p.waitForFunction(s=>window.saved===s,BASE);
+    if (!(await b('Delete…').isVisible())) await b('Edit Schema').click();
+    await b('Delete…').click();
+    await p.getByLabel('Table',{exact:true}).selectOption({label:'orders'});
+    await p.getByLabel('Item',{exact:true}).selectOption({label:'Entire table'});
+    await b('Confirm delete').click();
+    await p.waitForFunction(()=> typeof window.saved==='string' && !window.saved.includes('orders'));
+    await b('Undo').click();
+    await p.waitForFunction(s=>window.saved===s,BASE);
+    await b('Redo').click();
+    await p.waitForFunction(()=> typeof window.saved==='string' && !window.saved.includes('orders'));
+    const sole = 'Table single {\n  id int [pk]\n}\n';
+    await p.evaluate(s => {localStorage.clear(); localStorage.setItem('fixture-disk-dbml', s);},sole);
+    await p.goto(url);
+    await b('Edit Schema').click();
+    await b('Delete…').click();
+    await p.getByLabel('Item',{exact:true}).selectOption({label:'Entire table'});
+    await b('Confirm delete').click();
+    await p.waitForFunction(()=>window.saved==='');
+    await b('Undo').click();
+    await p.waitForFunction(s=>window.saved===s,sole);
+    console.log('PASS visual column, table, cascade warning, cancel, Undo/Redo and recovery from empty DBML');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

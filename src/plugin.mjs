@@ -8,7 +8,7 @@ import { controls } from './controls.mjs';
 import { studio } from './studio.mjs';
 import { openDraft, showRecoveryCopy } from './drafts.mjs';
 import { createRenameNoticeHandler } from './rename-notices.cjs';
-import { createHistory } from './history.mjs';
+import { createHistory, storedLayoutKey } from './history.mjs';
 
 const TYPE = 'dbml-layout-view';
 const damagedOwnMessage = 'Saved layout data couldn’t be read, so this diagram uses the default layout. The data was left unchanged.';
@@ -379,7 +379,9 @@ class LayoutView extends (FileView ?? ItemView) {
     this.pending = 0; // setState calls still waiting on the host
     this.released = false; // set by release/close until a newer setState completes
     this.file = null; // the TFile the diagram was loaded from
-    this.history = null; // undo history of that file while this view shows it (not kept after closing)
+    this.history = null;
+    this.suspendedHistories = new WeakMap(); // independent file histories for this pane; not persisted
+    this.suspendHistory = null;
   }
   getViewType() { return TYPE; }
   getDisplayText() { return this.path?.split('/').pop() || 'DBML Layout'; }
@@ -390,6 +392,8 @@ class LayoutView extends (FileView ?? ItemView) {
   // released or closed view keeps the path it had.
   async onLoadFile(file) { if (this.pending === 0 && !this.released) this.path = file.path; }
   async onUnloadFile() {
+    if (!this.released) this.suspendHistory?.();
+    this.suspendHistory = null;
     this.rev++;
     this.file = null;
     this.history = null;
@@ -411,6 +415,8 @@ class LayoutView extends (FileView ?? ItemView) {
     const rev = ++this.rev;
     this.released = false;
     this.path = path;
+    this.suspendHistory?.();
+    this.suspendHistory = null;
     this.disposeView?.();
     this.disposeView = null;
     this.token?.close();
@@ -437,12 +443,14 @@ class LayoutView extends (FileView ?? ItemView) {
   release() {
     this.epoch++;
     this.released = true;
+    this.suspendedHistories = new WeakMap();
     void this.onUnloadFile();
     if (this.contentEl?.ownerDocument) this.message('DBML Layout is turned off. Turn it on again to show this diagram.');
   }
   async onClose() {
     this.epoch++;
     this.released = true;
+    this.suspendedHistories = new WeakMap();
     await this.onUnloadFile();
     await super.onClose?.();
   }
@@ -465,9 +473,7 @@ class LayoutView extends (FileView ?? ItemView) {
       const token = this.plugin.layouts.attach(file);
       this.token = token;
       this.file = file;
-      // One history per file: a save reloads this view and keeps it; another file starts its own.
-      if (this.history?.file !== file) this.history = createHistory(file);
-      const history = this.history;
+      const previous = this.history?.file === file ? this.history : null;
       const vault = this.app.vault;
       const source = await vault.read(file);
       const data = parseDiagram(source);
@@ -505,6 +511,21 @@ class LayoutView extends (FileView ?? ItemView) {
       const saved = await token.read(ids, true);
       await this.plugin.displayPrefsReady;
       if (!again()) return;
+      let layoutKey = storedLayoutKey(saved);
+      const suspended = !resume ? this.suspendedHistories.get(file) : null;
+      this.suspendedHistories.delete(file);
+      const canResume = suspended && !saved.damaged && suspended.source === source
+        && suspended.layoutKey === layoutKey
+        && (!recovery.found || (recovery.found.matches && recovery.found.text === suspended.state.draft));
+      const history = this.history = resume && previous ? previous
+        : canResume ? suspended.history : createHistory(file);
+      if (canResume) {
+        history.onReady = {layout:suspended.state.layout, expanded:true};
+        resume = {editing:suspended.state.editing, sourceOpen:suspended.state.sourceOpen,
+          sessionDraft:suspended.state.draft};
+      } else if (suspended) {
+        new Notice('DBML or saved positions changed while this diagram was away. Undo history was reset.');
+      }
       // Damage in this file's own saved data: show the default layout, as the notice says and as the
       // linked preview does. The stored data is left as it is (Save Positions is off).
       const ownDamage = saved.damaged === 'this';
@@ -519,6 +540,9 @@ class LayoutView extends (FileView ?? ItemView) {
         const receipt = await token.move(ids,updates,labelChanges,routeChanges);
         if (!['host-confirmed','unchanged'].includes(receipt.status)) throw Error('Unconfirmed');
         for (const [id,p] of updates) positions.set(id,p);
+        const verified = await token.read(ids, true);
+        if (!verified || verified.damaged === 'this') throw Error('Could not verify saved positions');
+        layoutKey = storedLayoutKey(verified);
         if (typeof this.app.workspace.trigger === 'function') this.app.workspace.trigger('dbml-layout:layout-saved',path);
         return receipt;
       };
@@ -537,6 +561,7 @@ class LayoutView extends (FileView ?? ItemView) {
         }
         recovery.afterCommit(next);
         if (!again()) return;
+        this.suspendHistory = null; // schema save reloads the active view, not a file switch
         this.disposeView?.();
         this.disposeView = null;
         token.close();
@@ -545,11 +570,20 @@ class LayoutView extends (FileView ?? ItemView) {
       // Undo and redo first check that the file still holds the text this diagram was opened from.
       const fileCurrent = async () => {
         if (!again() || file.path !== path || vault.getAbstractFileByPath(path) !== file || this.history !== history) return false;
-        try { return await vault.read(file) === source && again(); } catch { return false; }
+        try {
+          if (await vault.read(file) !== source || !again()) return false;
+          const latest = await token.read(ids, true);
+          return !!latest && storedLayoutKey(latest) === layoutKey && again();
+        } catch { return false; }
       };
       this.disposeView = studio(this.contentEl,file.name,data,positions,again,
         source,commit,this.app,saveLayout,ownDamage ? null : saved.labels,{...resume,recovery,initialView:this.plugin.displayPrefs?.initialView,layoutDamaged:saved.damaged,savedRoutes:ownDamage ? undefined : saved.routes,
           history,fileCurrent,notify:message => new Notice(message, 8000)});
+      this.suspendHistory = () => {
+        if (!history.size) return;
+        const state = this.disposeView?.suspend?.();
+        if (state) this.suspendedHistories.set(file,{source,layoutKey,history,state});
+      };
       if (saved.damaged) new Notice(damagedMessage(saved));
     } catch {
       if (again()) this.message('Could not open the diagram. Close the tab and try again.');

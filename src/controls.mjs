@@ -1,4 +1,4 @@
-import { preview } from './edits.mjs';
+import { preview, deleteSchema } from './edits.mjs';
 
 export function controls(host) {
   function element(tag, text) {
@@ -49,12 +49,13 @@ export function editor(tool, panel, model, source, commit, onOpen = () => {}, di
     const btn = button(text, () => {
       if (surface) return;
       origin = btn;
-      surface = action === 'table' && dialog ? dialog : panel;
+      surface = (action === 'table' || action === 'delete') && dialog ? dialog : panel;
       for (const item of triggers) item.disabled = true;
       if (surface === dialog) dialog.showModal();
       else panel.hidden = false;
       onOpen(true);
-      draw(action, table?.id, column?.name);
+      if (action === 'delete') drawDelete();
+      else draw(action, table?.id, column?.name);
       if (surface === panel) { place(btn); follow(btn); }
     });
     triggers.push(btn);
@@ -63,6 +64,11 @@ export function editor(tool, panel, model, source, commit, onOpen = () => {}, di
   const add = trigger('＋ Add Table', 'table');
   add.className = 'mod-cta dbl-add';
   tool.append(add);
+  if (model.tables.length) {
+    const remove = trigger('Delete…', 'delete');
+    remove.className = 'dbl-delete';
+    tool.append(remove);
+  }
 
   // The popover grows after it opens (Preview, errors) and the window can shrink: place it
   // again so its actions never end up outside the canvas, where they cannot be clicked.
@@ -151,6 +157,64 @@ export function editor(tool, panel, model, source, commit, onOpen = () => {}, di
     list.id = 'dbl-type-list';
     for (const value of TYPE_LIST) { const o = element('option'); o.value = value; list.append(o); }
     return list;
+  }
+
+  function drawDelete() {
+    error.textContent = '';
+    const table = field('Table', []);
+    const object = field('Item', []);
+    const label = (name, input) => {
+      const wrapper = element('label', name + ' ');
+      wrapper.append(input);
+      return wrapper;
+    };
+    const option = (value, title) => {
+      const opt = element('option', title);
+      opt.value = value;
+      return opt;
+    };
+    for (const t of model.tables) table.append(option(t.id, t.schema === 'public' ? t.name : t.schema + '.' + t.name));
+    const cancel = button('Cancel', close);
+    const confirm = button('Confirm delete', async () => {
+      if (busy || !draft || confirm.disabled) return;
+      busy = true;
+      table.disabled = object.disabled = cancel.disabled = confirm.disabled = true;
+      try { await commit(draft.next, undefined, undefined, draft.label); }
+      catch (e) {
+        error.textContent = e.message;
+        busy = false;
+        table.disabled = object.disabled = cancel.disabled = confirm.disabled = false;
+      }
+    });
+    confirm.className = 'mod-warning';
+    const summary = element('p');
+    summary.setAttribute('aria-live','polite');
+    const footer = element('div');
+    footer.className = 'dbl-actions';
+    footer.append(cancel, confirm);
+    let draft;
+    function update() {
+      draft = null;
+      error.textContent = '';
+      confirm.disabled = true;
+      if (!object.value) { summary.textContent = 'Select a table or column to preview what will be removed.'; return; }
+      try {
+        draft = deleteSchema(source,{tableId:table.value,column:JSON.parse(object.value)[0]});
+        summary.textContent = draft.label + ' and ' + draft.relationshipCount + ' related foreign key relationship(s). This edits the DBML file, not a database.';
+        confirm.disabled = false;
+      } catch (e) { summary.textContent = ''; error.textContent = e.message; }
+    }
+    function pickTable() {
+      const target = model.tables.find(t => t.id === table.value);
+      object.replaceChildren(option('', 'Choose what to delete'), option(JSON.stringify([null]), 'Entire table'));
+      for (const f of target?.fields ?? []) object.append(option(JSON.stringify([f.name]), 'Column: ' + f.name));
+      update();
+    }
+    table.addEventListener('change',pickTable);
+    object.addEventListener('change',update);
+    surface.replaceChildren(element('h3','Delete schema item'),label('Table',table),label('Item',object),summary,error,footer);
+    pickTable();
+    table.focus();
   }
 
   function draw(action, id, selected) {

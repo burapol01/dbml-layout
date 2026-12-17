@@ -6,7 +6,7 @@ Select **Edit Schema** to start editing (it changes to **Done** while you edit).
 
 **Save Table**, **Add Column** and **Change Type** write directly to the file. To review a change first, choose **Preview**, then **Save Changes** or **Cancel**. Pressing Enter in a form field can submit it. **Revert Draft** cannot undo a form save.
 
-**Undo** and **Redo** step back and forward through the changes made in an open diagram: moving tables (one drag or a run of arrow presses is one step), Beautiful, Auto Arrange, Reset Layout, label positions, line shapes, and schema changes (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Use the buttons, or ⌘Z / ⇧⌘Z on macOS and Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) on Windows and Linux while the diagram has focus. In the code panel and other text fields these keys keep their usual meaning. Undoing a schema step writes the file back, but only if the file still holds what the diagram last saved; if it changed outside the diagram, nothing is written and the history starts over. If the code panel has typing that isn't saved, save or revert it first. The history is kept for each open file until you close it; it is not kept after closing Obsidian.
+**Undo** and **Redo** step back and forward through the changes made in an open diagram: moving tables (one drag or a run of arrow presses is one step), Beautiful, Auto Arrange, Reset Layout, label positions, line shapes, and schema changes (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Use the buttons, or ⌘Z / ⇧⌘Z on macOS and Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) on Windows and Linux while the diagram has focus. In the code panel and other text fields these keys keep their usual meaning. Undoing a schema step writes the file back, but only if the file still holds what the diagram last saved; if it changed outside the diagram, nothing is written and the history starts over. If the code panel has typing that isn't saved, save or revert it first. Each file keeps its own history when you switch files in the same diagram pane. It is not kept after you close the pane, and an outside change to the source or saved positions invalidates stale history.
 
 ## Tables and columns
 
@@ -30,6 +30,8 @@ For either multi-column key, the plugin first looks for `<table>_<column>` in th
 If column belongs to more than one key, drag is ambiguous. Focus its circle and press Enter to choose key and destination. Keyboard picker also lists each multi-column unique key as **Link unique key**.
 
 **Remove Relationship:** click a line, then select **Remove Relationship** (it appears above the diagram) or press Delete. The `Ref` is removed from the draft; the columns stay. It works for a `Ref:` line, a named `Ref` block and an inline `[ref: …]` setting.
+
+**Delete table or column:** In **Edit Schema**, choose **Delete…**, select the table and optionally a column, and review the number of related foreign keys before confirming. The deletion and removed relationships are one Undo step. If a group, index or unsupported source construct prevents a safe delete, use the DBML text instead.
 
 ## Edit the DBML text
 

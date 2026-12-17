@@ -262,7 +262,7 @@ function linkKey(source, model, parentTable, childTable, selectedKey = {kind:'pr
 // `[ref: …]` column setting. `ref` names the ends as the diagram shows them
 // ({fromTable, fromCols, toTable, toCols}, tables as `schema.table` or `table` for public).
 // Columns are kept: they may hold data or be used elsewhere.
-export function unlinkRef(source, ref) {
+export function unlinkRef(source, ref, { preserveComment = false } = {}) {
   const before = parseDiagram(source);
   check(before.ok, 'The original DBML is not valid.');
   const layout = new MemoryProjectLayout();
@@ -287,7 +287,7 @@ export function unlinkRef(source, ref) {
     const lineEnd = nl === -1 ? source.length : nl + 1;
     // A trailing // comment on the same line belongs to this Ref and goes with it.
     const rest = source.slice(end, nl === -1 ? source.length : nl).replace(/\r$/, '').trim();
-    const alone = !source.slice(lineStart, start).trim() && (!rest || rest.startsWith('//'));
+    const alone = !source.slice(lineStart, start).trim() && (!rest || (!preserveComment && rest.startsWith('//')));
     next = alone ? source.slice(0, lineStart) + source.slice(lineEnd) : source.slice(0, start) + source.slice(end);
   } else {
     check(/^ref\s*:/i.test(text), manual);
@@ -305,4 +305,54 @@ export function unlinkRef(source, ref) {
   check(after.ok && JSON.stringify(after.tables) === JSON.stringify(before.tables) && gone.length === kept.length - 1
     && gone.every(l => kept.includes(l)), 'Could not remove the relationship without changing anything else.');
   return next;
+}
+
+
+// Visual deletion operates on compiler spans and independently verifies the intended model.
+export function deleteSchema(source, { tableId, column = null }) {
+  const before = parseDiagram(source);
+  check(before.ok, 'The original DBML is not valid.');
+  const index = before.tables.findIndex(t => t.id === tableId);
+  const table = before.tables[index];
+  check(table, 'Select a table.');
+  const fieldIndex = column === null ? -1 : table.fields.findIndex(f => f.name === column);
+  check(column === null || fieldIndex !== -1, 'Select a column.');
+  const affected = link => link.endpoints.some(e => e.table === tableId && (column === null || e.fields.includes(column)));
+  const refs = before.links.filter(affected);
+  const asName = key => {
+    const t = before.tables.find(t => t.id === key);
+    return t.schema === 'public' ? t.name : t.schema + '.' + t.name;
+  };
+  let next = source;
+  for (const link of refs) {
+    const [a,b] = link.endpoints;
+    next = unlinkRef(next, { fromTable:asName(a.table), fromCols:a.fields, toTable:asName(b.table), toCols:b.fields },
+      {preserveComment:true});
+  }
+  const raw = locate(next,index);
+  const original = column === null ? raw : raw.fields[fieldIndex];
+  check(raw.name === table.name && original?.name === (column ?? table.name));
+  if (column !== null) {
+    // Index expressions can reference a field without a dedicated identifier span.
+    check(!(raw.indexes ?? []).some(i => i.columns.some(c => c.type !== 'column' || c.value === column)),
+      'Remove or update indexes on this column in the DBML text first.');
+  }
+  let start = original.token?.start?.offset, end = original.token?.end?.offset;
+  check(Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end > start && end <= next.length);
+  if (column === null) check(/^Table\b/i.test(next.slice(start,end)) && next[end-1] === '}');
+  else check(start > raw.token.start.offset && end < raw.token.end.offset && !/\r?\n/.test(next.slice(start,end)));
+  const line = next.lastIndexOf('\n',start-1)+1;
+  const newline = next.indexOf('\n',end);
+  if (!next.slice(line,start).trim() && !next.slice(end,newline < 0 ? next.length : newline).trim()) {
+    start = line;
+    end = newline < 0 ? next.length : newline + 1;
+  }
+  next = next.slice(0,start) + next.slice(end);
+  const expected = { ...before, links: before.links.filter(r => !affected(r)),
+    tables: column === null ? before.tables.filter(t => t.id !== tableId) : before.tables.map(t => t.id !== tableId ? t : {
+      ...t, fields:t.fields.filter(f => f.name !== column), keys:t.keys.filter(k => !k.fields.includes(column))
+    }) };
+  check(JSON.stringify(parseDiagram(next)) === JSON.stringify(expected),
+    'This change would affect other DBML. Edit the source directly instead.');
+  return { next, relationshipCount: refs.length, label: column === null ? 'Delete table ' + table.name : 'Delete column ' + table.name + '.' + column };
 }

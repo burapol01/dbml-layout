@@ -43,7 +43,7 @@ export function studio(host, filename, original, saved, alive, source, commit, a
   let dispose, snapshot, refreshGeometry, timer, liveStatus, canvasCommand, cancelLink, valid = false, dirty = false, waiting = false;
   let busy = false, layoutBusy = false, formOpen = false, editing = resume.editing ?? false, closed = false;
   const recovery = resume.recovery;
-  let recovered = recovery?.found ?? null;
+  let recovered = resume.sessionDraft == null ? recovery?.found ?? null : null;
   let draftStatus = '';
   let blockCache = {text:null, blocks:[]}, bandRange = null, hits = [], hitIx = -1, markedTable = null, currentInline = null;
   // Undo history of this file (kept by the view across reloads after a save), the canvas it acts on,
@@ -56,7 +56,7 @@ export function studio(host, filename, original, saved, alive, source, commit, a
   let lastValid = original, lastSource = source.replace(/\r\n?/g,'\n');
   const initial = lastSource;
   const mixed = /\r(?!\n)/.test(source) || (source.includes('\r\n') && /(^|[^\r])\n/.test(source));
-  input.value = initial;
+  input.value = resume.sessionDraft ?? initial;
   const sourceActions = element('div');
   sourceActions.className = 'dbl-source-actions';
   let toolbarActions;
@@ -617,6 +617,10 @@ export function studio(host, filename, original, saved, alive, source, commit, a
     host.classList.remove('dbl-recovery-host');
     if (timer) win.clearTimeout(timer);
     dispose?.();
+  };
+  close.suspend = () => {
+    if (closed || busy || layoutBusy || travelling || recovered || !canvasApi?.idle()) return null;
+    return {draft:input.value,layout:canvasLayout(),editing,sourceOpen:!pane.hidden};
   };
   close.command = (id, checking) => {
     if (closed || !alive() || formOpen) return false;

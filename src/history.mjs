@@ -56,6 +56,13 @@ export function mergeLayout(current, fallback) {
 export const expandedChanged = step => !!step.before.layout && !!step.after.layout
   && JSON.stringify([...step.before.layout.expanded].sort()) !== JSON.stringify([...step.after.layout.expanded].sort());
 
+// A suspended history belongs to both its source and its persisted layout.
+export function storedLayoutKey(saved) {
+  const ordered = entries => [...(entries ?? [])].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return JSON.stringify([saved.damaged === 'this', ordered(saved.positions),
+    ordered(saved.labels), ordered(saved.routes), saved.hidden ?? 0]);
+}
+
 export function createHistory(file, { limit = HISTORY_LIMIT, now = () => Date.now() } = {}) {
   let steps = [];
   let index = 0; // steps[0 .. index) are done; the rest can be redone

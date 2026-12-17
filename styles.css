@@ -746,7 +746,7 @@
 .dbl-inline .dbml-card .dbml-add-column { position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; min-height: 0; padding: 0; line-height: 1; box-shadow: none; }
 .dbl-inline-canvas.dbml-is-editing .dbml-card.is-found { z-index: 5; }
 .dbl-inline .dbml-card .dbml-change-type { border: 0; background: transparent; color: var(--text-accent); box-shadow: none; font: inherit; font-size: 0.68rem; display: block; height: auto; min-height: 0; line-height: inherit; max-width: min(16rem, 260px); padding: 0 2px; overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.dbl-inline-canvas:not(.dbml-is-editing) :is(.dbml-add-column,.dbml-change-type,.dbl-port,.dbl-inline-tools .dbl-add),
+.dbl-inline-canvas:not(.dbml-is-editing) :is(.dbml-add-column,.dbml-change-type,.dbl-port,.dbl-inline-tools .dbl-add,.dbl-inline-tools .dbl-delete),
 .dbl-inline-canvas.dbml-is-editing .dbml-row:has(.dbml-change-type) .dbml-read-type { display: none !important; }
 .dbl-inline .dbml-card .dbl-port { display: grid; place-items: center; flex: none; width: 15px; height: 15px; padding: 0; background: transparent; border: 0; box-shadow: none; touch-action: none; cursor: crosshair; }
 .dbml-wire-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; overflow: visible; pointer-events: none; }

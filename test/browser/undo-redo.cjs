@@ -195,15 +195,67 @@ const pass = (name, detail = '') => { results.push(name); console.log('PASS ' + 
       const after = await code.inputValue();
       assert.ok(!after.endsWith('// typed'), 'the code panel undid its own typing: ' + JSON.stringify(after.slice(-12)));
       assert.equal(await p.evaluate(() => window.leaked.length), 1, 'in the code panel the key is left to the editor and Obsidian');
-      await t.b('Revert Draft').click().catch(() => {});
+      pass('Undo in the code panel is separate from diagram history');
+      await p.close();
+    }
+    {
+      const p = await open(), t = tools(p);
+      const firstBefore = await t.pos('users');
+      await t.drag('users', 50, 50);
+      const moved = await t.pos('users');
       await p.evaluate(() => view.setState({file:'second.dbml'}));
       await p.locator('.dbml-card[data-table="second"]').waitFor();
       assert.equal(await t.b('Undo').isDisabled(), true, 'second file starts with no history');
+      const secondBefore = await t.pos('second');
       await t.drag('second', 30, 30);
+      const secondAfter = await t.pos('second');
       await p.evaluate(() => view.setState({file:'test.dbml'}));
       await t.card('users').waitFor();
-      assert.equal(await t.b('Undo').isDisabled(), true, 'switching files does not carry history across');
-      pass('code panel Undo is separate; two files do not share history');
+      assert.equal(await t.pos('users'), moved, 'first file retains the unsaved move after switching');
+      assert.match(await t.b('Undo').getAttribute('title'), /^Undo Move users/);
+      await t.undo('Move users','button');
+      assert.equal(await t.pos('users'), firstBefore);
+      await p.evaluate(() => view.setState({file:'second.dbml'}));
+      await t.card('second').waitFor();
+      assert.equal(await t.pos('second'), secondAfter);
+      await t.undo('Move second');
+      assert.equal(await t.pos('second'), secondBefore);
+      await p.evaluate(() => view.setState({file:'test.dbml'}));
+      await t.card('users').waitFor();
+      await t.redo('Move users');
+      assert.equal(await t.pos('users'), moved);
+      pass('text Undo remains separate; independent Undo and Redo survive switching between two files');
+      await p.close();
+    }
+
+    {
+      const p = await open(), t = tools(p);
+      await t.drag('users', 50, 50);
+      await p.evaluate(() => view.setState({file:'second.dbml'}));
+      await t.card('second').waitFor();
+      const outside = await p.evaluate(() => { window.saved += '\n// changed while away\n'; return window.saved; });
+      await p.evaluate(() => view.setState({file:'test.dbml'}));
+      await t.card('users').waitFor();
+      assert.equal(await t.b('Undo').isDisabled(), true);
+      assert.equal(await t.disk(), outside);
+      assert.ok(await p.evaluate(() => notices.some(m => m.includes('while this diagram was away'))));
+      pass('return to an externally edited file resets stale history without changing its source');
+      await p.close();
+    }
+
+    {
+      const p = await open(), t = tools(p);
+      await t.drag('users', 50, 50);
+      await p.evaluate(() => view.setState({file:'second.dbml'}));
+      await t.card('second').waitFor();
+      await p.evaluate(() => plug.saveData({dbmlLayoutV1:{version:1,files:{
+        'f:test.dbml':{'t:["public","users"]':{x:600,y:204}},
+      }}}));
+      await p.evaluate(() => view.setState({file:'test.dbml'}));
+      await t.card('users').waitFor();
+      assert.equal(await t.b('Undo').isDisabled(), true);
+      assert.equal(await t.pos('users'), '600px,204px');
+      pass('return to a layout saved by a peer keeps that layout and refuses stale history');
       await p.close();
     }
 
