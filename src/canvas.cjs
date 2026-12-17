@@ -1534,7 +1534,7 @@ function renderDiagram(host, model, options = {}) {
       syncWorldSurface();
       drawEdges();
     };
-    const onUp = () => {
+    const onUp = (upEv) => {
       routingPaused = false;
       interacting--;
       if (moved) markLayoutDirty?.();
@@ -1546,7 +1546,12 @@ function renderDiagram(host, model, options = {}) {
       target.removeEventListener("pointercancel", onUp);
       drawEdges();
       // One drag and release is one step, for one table or the whole selection.
-      if (moved) recordLayout(moving.length > 1 ? `Move ${moving.length} tables` : `Move ${tableName}`, historyBefore);
+      if (moved) {
+        recordLayout(moving.length > 1 ? `Move ${moving.length} tables` : `Move ${tableName}`, historyBefore);
+        // Pointerdown suppresses the default focus change. After a real drag, let the
+        // canvas handle immediate Undo; leave simple clicks and cancelled drags alone.
+        if (upEv.type === "pointerup" && inline?.travel) host.focus({ preventScroll: true });
+      }
     };
     target.addEventListener("pointermove", onMove);
     target.addEventListener("pointerup", onUp);

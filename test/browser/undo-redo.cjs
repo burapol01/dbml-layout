@@ -71,14 +71,24 @@ const pass = (name, detail = '') => { results.push(name); console.log('PASS ' + 
       assert.equal(await t.b('Undo').isDisabled(), true);
       assert.equal(await t.b('Redo').isDisabled(), true);
       const p0 = await t.pos('users');
+      // Like a newly opened native Obsidian pane, focus starts outside the canvas.
+      await p.evaluate(() => {
+        const upstream = document.createElement('button');
+        upstream.textContent = 'Outside diagram';
+        document.body.append(upstream);
+        upstream.focus({preventScroll: true});
+      });
       await t.drag('users', 137, 59);
       const p1 = await t.pos('users');
       assert.notEqual(p1, p0);
       assert.equal(await t.b('Undo').isEnabled(), true);
-      await t.undo('Move users');
+      // No manual focus or extra click between dragging and the real shortcut.
+      await p.keyboard.press('ControlOrMeta+z');
+      await t.told('Undid Move users');
       assert.equal(await t.pos('users'), p0, 'first drag undone to the exact coordinates');
       assert.equal(await t.b('Undo').isDisabled(), true);
-      await t.redo('Move users', 'button');
+      await p.keyboard.press('ControlOrMeta+Shift+z');
+      await t.told('Redid Move users');
       assert.equal(await t.pos('users'), p1);
       assert.equal(await p.evaluate(() => window.layoutDataWrites ?? 0), 0, 'undo/redo of a move writes nothing');
       assert.deepEqual(await p.evaluate(() => window.leaked), [], 'handled keys do not reach Obsidian');

@@ -31,7 +31,7 @@ for (const suite of suites) {
   fs.writeFileSync(path.join(out, name + '.log'), log);
   const ok = run.status === 0;
   if (!ok) failed++;
-  console.log((ok ? 'PASS ' : 'FAIL ') + suite + (ok ? '' : '  ' + log.trim().split('\n').slice(-3).join(' | ').slice(0, 300)));
+  console.log((ok ? 'PASS ' : 'FAIL ') + suite + (ok ? '' : '  ' + log.trim().split('\n').slice(-16).join('\n').slice(0, 3500)));
 }
 console.log(failed ? failed + ' of ' + suites.length + ' failed' : 'all ' + suites.length + ' passed', '· logs in', out);
 process.exitCode = failed ? 1 : 0;
