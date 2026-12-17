@@ -387,7 +387,9 @@ const pass = (name, detail = '') => { results.push(name); console.log('PASS ' + 
       const p = await open(), t = tools(p);
       // Camera recomputation can move a screen-derived anchor by less than 0.001 px.
       // Keep an exact comparison of path commands and all visible geometry.
-      const shape = async () => (await p.locator('.dbml-edge').first().getAttribute('d'))
+      // Follow the line by its key: a selected line is drawn last, above the others.
+      const lineKey = await p.locator('.dbml-edge').first().getAttribute('data-edit-key');
+      const shape = async () => (await p.locator(`.dbml-edge[data-edit-key="${lineKey}"]`).getAttribute('d'))
         .replace(/-?\d+\.\d+/g, n => Number(n).toFixed(3));
       const d0 = await shape();
       await p.locator('.dbml-edge-hit').first().evaluate(el => el.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, button:0, buttons:1, clientX:1, clientY:1})));

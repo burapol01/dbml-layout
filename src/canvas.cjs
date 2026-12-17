@@ -1985,6 +1985,9 @@ function renderDiagram(host, model, options = {}) {
     while (svg.childNodes.length > 1) svg.removeChild(svg.lastChild);
     syncWorldSurface();
     const ns = "http://www.w3.org/2000/svg";
+    // The selected line, with its drag handles, is drawn after every other line. Otherwise a
+    // line drawn later lies over the handles where routes overlap and steals the drag.
+    const onTop = [];
 
     // Sibling lanes: stagger default midX so lines are not glued to one trunk
     const groups = new Map();
@@ -2060,6 +2063,7 @@ function renderDiagram(host, model, options = {}) {
       hit.dataset.editKey = editKey;
       hit.dataset.refIndex = String(index);
       svg.appendChild(hit);
+      if (edgeSelected) onTop.push(hit);
 
       const path = document.createElementNS(ns, "path");
       path.setAttribute(
@@ -2084,7 +2088,8 @@ function renderDiagram(host, model, options = {}) {
       if (meta.dash && !edgeOn && !isFlowing) path.setAttribute("stroke-dasharray", meta.dash);
       path.dataset.editKey = editKey;
       path.dataset.refIndex = String(index);
-      svg.appendChild(path);
+      svg.appendChild(path); // in the DOM now: the label below measures it
+      if (edgeSelected) onTop.push(path);
 
       if (isFlowing || edgeSelected) {
         const xs = points.map((q) => q.x), ys = points.map((q) => q.y);
@@ -2165,7 +2170,7 @@ function renderDiagram(host, model, options = {}) {
         port.dataset.mode = "endpoint";
         port.dataset.end = which;
         port.dataset.refIndex = String(index);
-        svg.appendChild(port);
+        onTop.push(port);
       };
       mkPort(start.x, start.y, "from");
       mkPort(tip.x, tip.y, "to");
@@ -2194,7 +2199,7 @@ function renderDiagram(host, model, options = {}) {
         handle.dataset.axis = vert ? "v" : "h";
         handle.dataset.mode = "segment";
         handle.dataset.refIndex = String(index);
-        svg.appendChild(handle);
+        onTop.push(handle);
       }
       for (let ci = 1; ci < raw.length - 1; ci++) {
         const c = raw[ci];
@@ -2208,9 +2213,10 @@ function renderDiagram(host, model, options = {}) {
         corner.dataset.cornerIndex = String(ci);
         corner.dataset.mode = "corner";
         corner.dataset.refIndex = String(index);
-        svg.appendChild(corner);
+        onTop.push(corner);
       }
     });
+    for (const el of onTop) svg.appendChild(el); // re-appending moves an inserted node to the top
     syncFlow();
     syncLinkedRows();
   }
