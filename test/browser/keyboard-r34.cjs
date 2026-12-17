@@ -30,7 +30,7 @@ const path=require('node:path');
     p.on('pageerror',e=>errors.push(e.message));
     await go('?linked');
     const cmds=await p.evaluate(()=>commands.map(x=>({id:x.id,hotkeys:x.hotkeys??null,conditional:!!x.checkCallback})));
-    assert.deepEqual(cmds.map(x=>x.id),['save-dbml','save-positions','find-table','edit-schema','undo-layout','redo-layout','open-current-dbml','create-dbml','open-dbml']);
+    assert.deepEqual(cmds.map(x=>x.id),['save-dbml','save-positions','find-table','edit-schema','undo-layout','redo-layout','open-current-dbml','create-dbml','open-dbml','import-schema']);
     assert.equal(cmds.filter(x=>x.hotkeys).length,0);
     assert.equal(cmds.slice(0,6).every(x=>x.conditional),true);
     assert.equal(await invoke('save-dbml',true),false);

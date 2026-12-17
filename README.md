@@ -196,6 +196,6 @@ DBML Layout is free and open source. If it saves you time, you can [buy me a cof
 
 ## Further reading
 
-[Getting started](guide/getting-started.md) · [Arranging diagrams](guide/arranging-diagrams.md) · [Editing diagrams](guide/editing-diagrams.md) · [Markdown previews](guide/markdown.md) · [Settings and keyboard](guide/settings-and-keyboard.md) · [Compatibility and privacy](guide/compatibility-and-privacy.md) · [Troubleshooting](guide/troubleshooting.md)
+[Getting started](guide/getting-started.md) · [Arranging diagrams](guide/arranging-diagrams.md) · [Editing diagrams](guide/editing-diagrams.md) · [Import and export (1.2.3)](guide/import-export.md) · [Markdown previews](guide/markdown.md) · [Settings and keyboard](guide/settings-and-keyboard.md) · [Compatibility and privacy](guide/compatibility-and-privacy.md) · [Troubleshooting](guide/troubleshooting.md)
 
 [Changelog](CHANGELOG.md) · [For contributors](CONTRIBUTING.md) · Maintained by **Franz.**

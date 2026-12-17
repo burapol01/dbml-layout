@@ -9,6 +9,7 @@ import { studio } from './studio.mjs';
 import { openDraft, showRecoveryCopy } from './drafts.mjs';
 import { createRenameNoticeHandler } from './rename-notices.cjs';
 import { createHistory, storedLayoutKey } from './history.mjs';
+import { TransferDialog } from './transfer-dialog.mjs';
 
 const TYPE = 'dbml-layout-view';
 const damagedOwnMessage = 'Saved layout data couldn’t be read, so this diagram uses the default layout. The data was left unchanged.';
@@ -578,7 +579,13 @@ class LayoutView extends (FileView ?? ItemView) {
       };
       this.disposeView = studio(this.contentEl,file.name,data,positions,again,
         source,commit,this.app,saveLayout,ownDamage ? null : saved.labels,{...resume,recovery,initialView:this.plugin.displayPrefs?.initialView,layoutDamaged:saved.damaged,savedRoutes:ownDamage ? undefined : saved.routes,
-          history,fileCurrent,notify:message => new Notice(message, 8000)});
+          history,fileCurrent,notify:message => new Notice(message, 8000),
+          transfer: getDiagram => this.plugin.openTransfer(getDiagram),
+          transferSaved: async () => {
+            try { return again() && file.path === path && vault.getAbstractFileByPath(path) === file
+              && await vault.read(file) === source && again() && file.path === path; }
+            catch { return false; }
+          }});
       this.suspendHistory = () => {
         if (!history.size) return;
         const state = this.disposeView?.suspend?.();
@@ -665,6 +672,17 @@ export default class DbmlLayoutPlugin extends Plugin {
       } });
     this.addCommand({ id: 'open-dbml', name: 'Open a DBML diagram',
       callback: () => new FilePicker(this.app, file => this.openSafely(file)).open() });
+    this.addCommand({ id: 'import-schema', name: 'Import a DBML or SQL Server schema',
+      callback: () => this.openTransfer() });
+  }
+  openTransfer(getDiagram) {
+    if (!this.enabled) return;
+    const { vault } = this.app;
+    const root = vault.getRoot();
+    const folders = folderList(vault, root);
+    const current = currentFolder(this.app, root);
+    const selected = folders.find(entry => entry.folder === current) ?? folders[0];
+    new TransferDialog(this, folders, picker, selected, getDiagram).open();
   }
   setDisplayPrefs({ initialView, markdownScroll }) {
     if (this.enabled) this.displayPrefs = Object.freeze({ initialView, markdownScroll });

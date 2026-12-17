@@ -416,6 +416,14 @@ export function studio(host, filename, original, saved, alive, source, commit, a
     };
     const cleanup = renderDiagram(canvas,layout,{
       title:filename,source:sourceText,app,routes,inline,initialView:resume.initialView,savedMessage,
+      transfer: resume.transfer ? () => resume.transfer(probe => {
+        if (probe) return {name: filename};
+        if (closed || !alive() || waiting || busy || layoutBusy || formOpen || travelling || input.value !== initial || !canvasApi?.idle()) return null;
+        const ownCanvas = canvasApi;
+        return {name:filename, source, host:canvas,
+          alive:() => !closed && alive() && canvasApi === ownCanvas && input.value === initial,
+          saved:resume.transferSaved};
+      }) : undefined,
       labelPositions: draft && labelPositions ? new Map(labelPositions) : labelPositions,
       save: draft || resume.layoutDamaged || !model.tables.length ? null : async (positions,labels,routeUpdates)=>{
         const updates=layout.tables.map(t=>{

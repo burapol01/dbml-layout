@@ -45,11 +45,24 @@ class FileView {
  async setState(s){this.file=s.file===testB.path?testB:file; await this.onLoadFile(this.file)}
 }
 class Base{}
-const require=()=>({Plugin,FileView,TFile,Modal:Base,PluginSettingTab:Base,FuzzySuggestModal:Base,MarkdownRenderChild:class{constructor(el){this.containerEl=el}},Notice:class{constructor(m){notices.push(m)}}});
+class TFolder { constructor(path){this.path=path;this.children=[]} }
+class MockModal {
+ constructor(app){this.app=app;this.dialog=document.createElement('dialog');this.contentEl=document.createElement('div');this.dialog.append(this.contentEl)}
+ open(){document.body.append(this.dialog);this.dialog.showModal();this.onOpen()}
+ close(){this.onClose?.();this.dialog.close();this.dialog.remove()}
+}
+const root=new TFolder('/');
+const made=new Map();
+const require=()=>({Plugin,FileView,TFile,TFolder,Modal:MockModal,PluginSettingTab:Base,FuzzySuggestModal:Base,MarkdownRenderChild:class{constructor(el){this.containerEl=el}},Notice:class{constructor(m){notices.push(m)}}});
 </script><script src="../../release/main.js"></script><script>
 const plug=new module.exports.default();
-plug.app={loadLocalStorage:key=>JSON.parse(localStorage.getItem('fixture:'+key)),saveLocalStorage:(key,value)=>{if(value===null)localStorage.removeItem('fixture:'+key);else localStorage.setItem('fixture:'+key,JSON.stringify(value));},workspace,vault:{read:async f=>f===testB?(window.savedB??'Table second { id int [pk] }\n'):window.saved??src+(location.search && !large?'\nRef: orders.user_id > users.id':''),cachedRead:async f=>f===testB?'Table second { id int [pk] }\n':src,getAbstractFileByPath:p=>p===file.path?file:p===testB.path?testB:null,process:async(f,fn)=>{window.saved=fn(window.saved??(src+(location.search && !large?'\nRef: orders.user_id > users.id':'')))}}};
+plug.app={loadLocalStorage:key=>JSON.parse(localStorage.getItem('fixture:'+key)),saveLocalStorage:(key,value)=>{if(value===null)localStorage.removeItem('fixture:'+key);else localStorage.setItem('fixture:'+key,JSON.stringify(value));},workspace,vault:{read:async f=>f===testB?(window.savedB??'Table second { id int [pk] }\n'):window.saved??src+(location.search && !large?'\nRef: orders.user_id > users.id':''),cachedRead:async f=>f===testB?'Table second { id int [pk] }\n':src,getRoot:()=>root,getAllLoadedFiles:()=>[root,file,testB,...root.children],getAbstractFileByPath:p=>p===file.path?file:p===testB.path?testB:made.get(p)?.file??null,
+create:async(path,text)=>{if(made.has(path))throw Error('already exists');const f=new TFile(path);made.set(path,{file:f,text});root.children.push(f);return f},
+createBinary:async(path,bytes)=>{if(made.has(path))throw Error('already exists');const f=new TFile(path);made.set(path,{file:f,bytes:[...new Uint8Array(bytes)]});root.children.push(f);return f},
+process:async(f,fn)=>{window.saved=fn(window.saved??(src+(location.search && !large?'\nRef: orders.user_id > users.id':'')))}}};
 window.emitWorkspace=(name,...args)=>workspace.trigger(name,...args);
+window.transferOutputs=()=>Array.from(made).map(([path,{text,bytes}])=>({path,text,bytes}));
+window.transferSeed=(path,text)=>plug.app.vault.create(path,text);
 const fixtureDisk=localStorage.getItem('fixture-disk-dbml');if(fixtureDisk!==null)window.saved=fixtureDisk;
 plug.onload();const view=plug.factory({app:plug.app});view.setState({file:file.path});
 </script>

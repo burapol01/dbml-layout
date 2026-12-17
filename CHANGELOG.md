@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.2.2 (candidate)
+## 1.2.3 (unreleased)
+
+- Import local DBML and supported SQL Server schema-only files. Preview the conversion and save as a new DBML file; no database connection or SQL execution.
+- Export saved schemas as DBML or SQL Server DDL. Export the displayed diagram as SVG or PNG without changing the diagram or its saved positions.
+- Add the standard Obsidian support link for optional donations.
+
+## 1.2.2
 
 - Undo and Redo, step by step, for the open diagram. Each drag, arrow-key run, Beautiful, Auto Arrange, Reset Layout, label move and line reshape is a step, and so is each schema change (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Undoing a deleted table or relationship also brings back its lines and positions.
 - Buttons and keys: ⌘Z / ⇧⌘Z on macOS, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z elsewhere, only while the diagram has focus. Dragging a card gives its diagram focus immediately; the code panel, text fields and Obsidian keep their own Undo.

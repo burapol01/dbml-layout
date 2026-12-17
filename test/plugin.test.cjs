@@ -27,7 +27,7 @@ function mock() {
   class Modal {}
   class Plugin { addSettingTab() {}
     registerView(t,f){ this.kind=t; this.makeView=f; }
-    addCommand(c){ this.command=c; }
+    addCommand(c){ (this.commands ??= []).push(c); }
     registerEvent(e){ this.menu=e; }
     async loadData(){ return {}; }
     async saveData(){ setup.unrelatedWrites++; }
@@ -53,7 +53,9 @@ function mock() {
 test('command and contextual menu are registered with a separate view, no host persistence on load',()=>{
   const {plugin,setup}=mock();
   assert.equal(plugin.kind,'dbml-layout-view');
-  assert.equal(plugin.command.id,'open-dbml');
+  assert.ok(plugin.commands.some(c=>c.id==='open-dbml'));
+  assert.ok(plugin.commands.some(c=>c.id==='import-schema'));
+  assert.equal(plugin.commands.find(c=>c.id==='import-schema').hotkeys,undefined);
   assert.equal(plugin.menu[0],'file-menu');
   assert.equal(setup.unrelatedWrites,0);
 });

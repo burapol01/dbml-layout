@@ -1106,6 +1106,12 @@ function renderDiagram(host, model, options = {}) {
   const viewGroup = group("view", "View controls");
   const arrangeGroup = group("arrange", "Arrange layout");
   const keepGroup = group("keep", "Keep changes");
+  if (options.transfer) {
+    const transfer = keepGroup.createEl("button", {
+      text: "Import / Export", attr: { type: "button", title: "Import or export schema and images" },
+    });
+    transfer.addEventListener("click", options.transfer);
+  }
   const zoomGroup = viewGroup.createDiv({ cls: "dbml-segment" });
   const zoomOut = labelTool(zoomGroup.createEl("button", { attr: { type: "button", title: "Zoom out" } }), "minus", "Zoom out");
   const zoomReset = zoomGroup.createEl("button", { text: "85%", cls: "dbml-zoom-level", attr: { type: "button", title: "Reset zoom" } });
