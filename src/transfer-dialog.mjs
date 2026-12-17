@@ -85,7 +85,7 @@ export class TransferDialog extends Modal {
     const colors = choices('Export colors', 'dbl-transfer-formats dbl-transfer-colors');
     colors.fill([
       {value:'clean', name:'Clean light', note:'White, as in 1.2.3', a11y:'Clean light'},
-      {value:'diagram', name:'Diagram colors', note:'Group colors on headers', a11y:'Diagram colors'}
+      {value:'diagram', name:'Diagram colors', note:'Table colors on headers', a11y:'Diagram colors'}
     ]);
     const colorsLabel = element('span', 'Export colors');
     colorsLabel.className = 'dbl-transfer-label';
