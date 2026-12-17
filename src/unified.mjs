@@ -10,16 +10,25 @@ export function layoutModel(source, data, saved = new Map()) {
   if (!data?.ok) return model;
   const names = new Map(data.tables.map(t=>[t.id,t.schema==='public'?t.name:t.schema+'.'+t.name]));
   const groups = new Map(model.groups.map(g=>[g.name,{...g,tables:[]}]));
+  // A compiler TableGroup (also one written with [color: …], which the comment-aware parser
+  // skips) decides membership; its color, if any, is the group color.
+  const colors = data.colors ?? {tables:new Map(), groups:[]};
+  const groupOf = new Map(), groupColor = new Map();
+  for (const g of colors.groups) {
+    for (const id of g.tables) groupOf.set(id, g.name);
+    if (g.color) groupColor.set(g.name, g.color);
+  }
   const tables = data.tables.map(t=>{
     const name = names.get(t.id);
     const old = model.tableByName.get(name) ?? model.tableByName.get(t.schema+'.'+t.name);
-    const group = old?.group ?? '(ungrouped)';
+    const group = groupOf.get(t.id) ?? old?.group ?? '(ungrouped)';
     if (!groups.has(group)) groups.set(group,{name:group,tables:[]});
+    if (groupColor.has(group)) groups.get(group).color = groupColor.get(group);
     groups.get(group).tables.push(name);
     if (saved.has(t.id)) model.positions.set(name,saved.get(t.id));
     const meta = new Map(old?.columns.map(c=>[c.name,c]));
     const columns = t.fields.map(f=>({...meta.get(f.name),name:f.name,type:f.type,pk:f.primary,fk:false}));
-    return {id:t.id,name,group,columns,note:old?.note ?? ''};
+    return {id:t.id,name,group,columns,note:old?.note ?? '',headerColor:colors.tables.get(t.id) ?? null};
   });
   const tableByName = new Map(tables.map(t=>[t.name,t]));
   const key = (a,ac,b,bc)=>JSON.stringify([a,ac,b,bc]);

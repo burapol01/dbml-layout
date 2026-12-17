@@ -79,5 +79,21 @@ export function parseDiagram(source, {locateIssue = false} = {}) {
     })) return { ok: false, reason: 'parser-contract' };
     links.push({ name: ref.name ?? null, endpoints });
   }
-  return { ok: true, tables, links };
+  // Colors written in the DBML (Table [headercolor], TableGroup [color]). Non-enumerable, so the
+  // schema checks that compare whole models (JSON.stringify, deepEqual) never see them: a color is
+  // display only and never makes a schema edit look changed.
+  const result = { ok: true, tables, links };
+  const hex = value => typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value.toLowerCase() : null;
+  const tableColors = new Map();
+  for (const table of database.tables ?? []) {
+    const color = hex(table.headerColor);
+    if (color) tableColors.set(tableId(table.schemaName, table.name), color);
+  }
+  const groups = (database.tableGroups ?? []).map(group => ({
+    name: group.name,
+    color: hex(group.color),
+    tables: (group.tables ?? []).map(t => tableId(t.schemaName, t.name))
+  }));
+  Object.defineProperty(result, 'colors', { value: Object.freeze({ tables: tableColors, groups }) });
+  return result;
 }

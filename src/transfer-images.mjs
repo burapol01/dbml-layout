@@ -11,6 +11,21 @@ const EDGE_DASH = { codepath: "6 4", inferred: "2 4" };
 // Animated export: beads travel each relationship from the parent key (PK) to the child key (FK).
 // The edge path runs child → parent, so a growing dash offset moves the beads toward the child.
 const FLOW_GAP = 18, FLOW_SECONDS = 1.4;
+// Export colors. "clean" is the 1.2.3 look, byte for byte. "diagram" tints each grouped table's
+// header band and thin border with its group color; the card body and background stay light.
+// Every value is a literal hex color, so a saved SVG shows the same colors outside Obsidian.
+export const EXPORT_COLORS = Object.freeze(["clean", "diagram"]);
+const NEUTRAL = "#64748b";           // ungrouped tables: no color of their own, so none is invented
+const LINE_NEUTRAL = "#64748b";      // relationship lines in Diagram colors (dash still tells the kind)
+const FLOW_ACCENT = "#ea580c";       // the one accent for flow dots: distinct from the slate line
+const HEX = /^#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})$/i;
+// Mix a #rgb/#rrggbb color with white; used for the light header band.
+function tint(hex, amount) {
+  let h = hex.slice(1);
+  if (h.length <= 4) h = [...h.slice(0, 3)].map(c => c + c).join("");
+  const mix = i => Math.round(255 + (parseInt(h.slice(i, i + 2), 16) - 255) * amount).toString(16).padStart(2, "0");
+  return "#" + mix(0) + mix(2) + mix(4);
+}
 const XML_CHARS = /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu;
 const esc = value => String(value ?? "").slice(0, 4096).replace(XML_CHARS, "")
   .replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
@@ -48,7 +63,8 @@ function bounds() {
     }
   };
 }
-function outputParts(canvas, animated = false) {
+function outputParts(canvas, animated = false, colors = "clean") {
+  const tinted = colors === "diagram";
   const board = canvas.querySelector(":scope > .dbml-board");
   const cardEls = Array.from(board?.querySelectorAll(":scope > .dbml-card") ?? []);
   if (!cardEls.length) throw new Error("There are no tables to export.");
@@ -64,7 +80,8 @@ function outputParts(canvas, animated = false) {
     const title = esc(card.dataset.table || head?.textContent);
     const hh = number(head?.offsetHeight || 29);
     const color = card.style.getPropertyValue("--dbml-accent").trim();
-    const accent = /^#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})$/i.test(color) ? color : "#4338ca";
+    const accent = !tinted ? (HEX.test(color) ? color : "#4338ca")
+      : card.dataset.ownColor && HEX.test(color) ? color.slice(0, color.length === 5 ? 4 : 7).toLowerCase() : NEUTRAL;
     const rows = Array.from(card.querySelectorAll(".dbml-card-body > .dbml-row")).filter(row => row.offsetHeight > 0);
     rowsSeen += rows.length;
     if (rowsSeen > 20000) throw new Error("There are too many columns to export at once.");
@@ -76,8 +93,8 @@ function outputParts(canvas, animated = false) {
     clips.push('<clipPath id="name' + i + '"><rect x="' + (x + 16) + '" y="' + y0 + '" width="' + Math.max(0, split - 20) + '" height="' + h + '"/></clipPath>');
     clips.push('<clipPath id="type' + i + '"><rect x="' + (x + split) + '" y="' + y0 + '" width="' + Math.max(0, w - split - 7) + '" height="' + h + '"/></clipPath>');
     let fill = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff"/>' +
-      '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" fill="#eef2ff"/>' +
-      '<rect x="' + x + '" y="' + (y + hh - 1) + '" width="' + w + '" height="2" fill="' + accent + '"/>' +
+      '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" fill="' + (tinted ? tint(accent, .16) : "#eef2ff") + '"/>' +
+      '<rect x="' + x + '" y="' + (y + hh - (tinted ? 2 : 1)) + '" width="' + w + '" height="' + (tinted ? 3 : 2) + '" fill="' + accent + '"/>' +
       '<text x="' + (x + 10) + '" y="' + (y + hh / 2 + 5) + '" font-size="14" font-weight="700" fill="#111827">' + title + '</text>';
     let names = "", types = "";
     for (const row of rows) {
@@ -103,7 +120,7 @@ function outputParts(canvas, animated = false) {
       '<g clip-path="url(#name' + i + ')" fill="#111827" font-size="12">' + names + '</g>' +
       '<g clip-path="url(#type' + i + ')" fill="#475569" font-size="11">' + types + '</g>' +
       '</g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
-      '" rx="7" fill="none" stroke="' + accent + '" stroke-opacity=".65"/>');
+      '" rx="7" fill="none" stroke="' + accent + '" stroke-opacity="' + (tinted ? '.9' : '.65') + '"/>');
   }
   const edgeSvg = canvas.querySelector(":scope > .dbml-edges");
   const paths = Array.from(edgeSvg?.querySelectorAll(":scope > .dbml-edge") ?? []);
@@ -114,11 +131,12 @@ function outputParts(canvas, animated = false) {
     const title = esc(path.querySelector("title")?.textContent);
     const dash = EDGE_DASH[tone];
     const d = pathData(path);
-    lines.push('<path d="' + d + '" fill="none" stroke="' + EDGE_COLORS[tone] +
+    const stroke = tinted ? LINE_NEUTRAL : EDGE_COLORS[tone];
+    lines.push('<path d="' + d + '" fill="none" stroke="' + stroke +
       '" stroke-width="2" stroke-linecap="round"' + (dash && !animated ? ' stroke-dasharray="' + dash + '"' : '') +
-      (animated ? ' stroke-opacity=".55"' : '') + '><title>' + title + '</title></path>');
+      (animated && !tinted ? ' stroke-opacity=".55"' : '') + '><title>' + title + '</title></path>');
     // SMIL, not CSS or script: it plays wherever the SVG is shown as an image (Obsidian embeds, browsers).
-    if (animated) flows.push('<path d="' + d + '" fill="none" stroke="' + EDGE_COLORS[tone] +
+    if (animated) flows.push('<path d="' + d + '" fill="none" stroke="' + (tinted ? FLOW_ACCENT : EDGE_COLORS[tone]) +
       '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 ' + FLOW_GAP + '"><animate attributeName="stroke-dashoffset" from="0" to="' +
       (FLOW_GAP + 0.1) + '" dur="' + FLOW_SECONDS + 's" repeatCount="indefinite"/></path>');
   }
@@ -128,7 +146,7 @@ function outputParts(canvas, animated = false) {
     if (!pieces) continue;
     const [x, y, angle] = pieces.slice(1).map(n => number(Number(n)));
     extents.add(x - 16, y - 16, 32, 32);
-    const color = EDGE_COLORS[edgeTone(mark)];
+    const color = tinted ? LINE_NEUTRAL : EDGE_COLORS[edgeTone(mark)];
     const path = mark.querySelector("path"), circle = mark.querySelector("circle");
     lines.push('<g transform="translate(' + x + ' ' + y + ') rotate(' + angle +
       ')" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
@@ -161,11 +179,12 @@ function outputParts(canvas, animated = false) {
 }
 
 /** Return a local image Blob from the current rendered diagram. Viewport, zoom and pan do not crop it. */
-export async function renderDiagramImage(host, format) {
+export async function renderDiagramImage(host, format, { colors = "clean" } = {}) {
   if (format !== "svg" && format !== "png" && format !== "animated.svg") throw new Error("Choose SVG or PNG for diagram export.");
   const canvas = host?.matches?.(".dbml-canvas") ? host : host?.querySelector?.(".dbml-viewport > .dbml-canvas");
   if (!canvas) throw new Error("Open a rendered diagram before exporting it.");
-  const { svgText, w, h } = outputParts(canvas, format === "animated.svg");
+  if (!EXPORT_COLORS.includes(colors)) throw new Error("Choose Clean light or Diagram colors.");
+  const { svgText, w, h } = outputParts(canvas, format === "animated.svg", colors);
   const blob = text => new Blob([text], { type: "image/svg+xml" });
   if (format !== "png") return blob(svgText());
 

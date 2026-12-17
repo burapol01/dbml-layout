@@ -81,6 +81,15 @@ export class TransferDialog extends Modal {
       'animated.svg': {name:'Animated SVG', ext:'.animated.svg', note:'PK → FK flow', a11y:'Animated SVG (.animated.svg)'},
       png: {name:'PNG', ext:'.png', note:'Raster image', a11y:'PNG image (.png)'}
     };
+    // Image exports only. Not remembered: each dialog starts at Clean light, and no setting is written.
+    const colors = choices('Export colors', 'dbl-transfer-formats dbl-transfer-colors');
+    colors.fill([
+      {value:'clean', name:'Clean light', note:'White, as in 1.2.3', a11y:'Clean light'},
+      {value:'diagram', name:'Diagram colors', note:'Group colors on headers', a11y:'Diagram colors'}
+    ]);
+    const colorsLabel = element('span', 'Export colors');
+    colorsLabel.className = 'dbl-transfer-label';
+    const isImage = kind => kind === 'svg' || kind === 'animated.svg' || kind === 'png';
     const file = element('input');
     file.type = 'file';
     file.setAttribute('aria-label', 'Select a .dbml or .sql file');
@@ -143,6 +152,7 @@ export class TransferDialog extends Modal {
     const describe = () => {
       const inbound = direction.value === 'import';
       drop.hidden = !inbound;
+      colors.hidden = colorsLabel.hidden = inbound || !isImage(format.value);
       file.accept = '.' + format.value;
       dropTitle.textContent = 'Choose a ' + FORMATS[format.value].ext + ' file';
       dropNote.textContent = 'No file selected · it is read locally and never executed';
@@ -187,9 +197,9 @@ export class TransferDialog extends Modal {
           if (!diagram || !diagram.alive()) throw new Error('Open a saved DBML diagram first. Save or revert any draft changes.');
           isCurrent = diagram.alive;
           if (kind === 'png' || kind === 'svg' || kind === 'animated.svg') {
-            const blob = await renderDiagramImage(diagram.host, kind);
+            const blob = await renderDiagramImage(diagram.host, kind, {colors: colors.value});
             if (!(blob.size > 0)) throw new Error('No image was produced.');
-            record = { ext: kind, blob, bytes: await blob.arrayBuffer(), status: FORMATS[kind].name + ' of the current diagram · ' + Math.ceil(blob.size / 1024) + ' KiB' };
+            record = { ext: kind, blob, bytes: await blob.arrayBuffer(), status: FORMATS[kind].name + ' · ' + (colors.value === 'diagram' ? 'Diagram colors' : 'Clean light') + ' · ' + Math.ceil(blob.size / 1024) + ' KiB' };
           } else {
             if (!await diagram.saved()) throw new Error('The source changed elsewhere. Reopen the diagram before exporting.');
             validateTransferDbml(diagram.source);
@@ -249,13 +259,14 @@ export class TransferDialog extends Modal {
       try { output.textContent = '/' + transferPath(selected.path, name.value, ext); good = true; }
       catch { output.textContent = 'Enter a valid file name.'; }
       output.dataset.tone = good ? '' : 'error';
-      for (const control of [direction, format, file, name, show, cancel]) control.disabled = busy;
+      for (const control of [direction, format, colors, file, name, show, cancel]) control.disabled = busy;
       details.inert = busy;
       host.classList.toggle('is-busy', busy);
       save.disabled = busy || !good || !prepared;
     }
     direction.addEventListener('change', () => { file.value = ''; resetFormats(); });
     format.addEventListener('change', () => { file.value = ''; describe(); });
+    colors.addEventListener('change', invalidate);
     file.addEventListener('change', () => {
       const chosen = file.files?.[0];
       dropNote.textContent = chosen ? chosen.name + ' · ' + Math.max(1, Math.ceil(chosen.size / 1024)) + ' KiB' : 'No file selected';
@@ -282,7 +293,7 @@ export class TransferDialog extends Modal {
     actions.append(error, spacer, cancel, show, save);
     host.replaceChildren(head,
       direction,
-      section('Format', format, help, drop),
+      section('Format', format, help, colorsLabel, colors, drop),
       section('Save to', folderRow, nameLabel, nameRow, output),
       result, actions);
     resetFormats();

@@ -1086,7 +1086,8 @@ function renderDiagram(host, model, options = {}) {
   const selected = new Set();
   const groupColor = new Map();
   model.groups.forEach((group, index) => {
-    groupColor.set(group.name, PALETTE[index % PALETTE.length]);
+    // A TableGroup [color: …] keeps its own color; others take the palette by position.
+    groupColor.set(group.name, group.color || PALETTE[index % PALETTE.length]);
   });
 
   const toolbar = host.createDiv({ cls: "dbml-toolbar" });
@@ -1241,7 +1242,7 @@ function renderDiagram(host, model, options = {}) {
     const item = legend.createDiv({ cls: "dbml-legend-item" });
     item.createEl("i", {
       cls: "dbml-dot",
-      attr: { style: `background:${PALETTE[index % PALETTE.length]}` },
+      attr: { style: `background:${groupColor.get(group.name)}` },
     });
     item.createEl("span", { text: `${group.name} (${group.tables.length})` });
   });
@@ -1820,7 +1821,8 @@ function renderDiagram(host, model, options = {}) {
     for (const tableName of group.tables) {
       const table = model.tableByName.get(tableName);
       if (!table) continue;
-      const color = groupColor.get(table.group) || PALETTE[0];
+      // Table [headercolor: …] wins over its group's color.
+      const color = table.headerColor || groupColor.get(table.group) || PALETTE[0];
       const pos = layout.get(table.name) || { x: 24, y: 24 };
       layout.set(table.name, pos);
 
@@ -1829,6 +1831,9 @@ function renderDiagram(host, model, options = {}) {
         attr: { "data-table": table.name, title: table.note || table.name },
       });
       card.style.setProperty("--dbml-accent", color);
+      // Image export (Diagram colors) uses the accent only when it is the table's own: a header
+      // color or a real group. An ungrouped table's accent is a display default, so it exports neutral.
+      if (table.headerColor || (table.group && table.group !== "(ungrouped)")) card.dataset.ownColor = "1";
 
       const head = card.createDiv({ cls: "dbml-card-head", text: table.name });
       const schemaTable = inline?.tables.get(table.id);
