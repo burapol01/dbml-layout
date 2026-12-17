@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 (candidate)
 
 - Undo and Redo, step by step, for the open diagram. Each drag, arrow-key run, Beautiful, Auto Arrange, Reset Layout, label move and line reshape is a step, and so is each schema change (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Undoing a deleted table or relationship also brings back its lines and positions.
 - Buttons and keys: ⌘Z / ⇧⌘Z on macOS, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z elsewhere, only while the diagram has focus; the code panel, text fields and Obsidian keep their own Undo.
