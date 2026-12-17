@@ -26,7 +26,8 @@ Run them from the command palette, or give them hotkeys in **Settings → Hotkey
 | Toggle Edit Schema | Starts or ends editing. |
 | Save DBML | Writes the draft to the file. |
 | Save Positions | Keeps the current layout. |
-| Undo Layout | Undoes Beautiful or Auto Arrange. |
+| Undo diagram change | Undoes the last layout or schema change (formerly Undo Layout; existing hotkeys still work). |
+| Redo diagram change | Redoes what was undone. |
 | Find a Table | Moves to the search box. |
 
 ## Keys in a diagram
@@ -35,6 +36,7 @@ Run them from the command palette, or give them hotkeys in **Settings → Hotkey
 | --- | --- |
 | Arrow keys | Move the focused table 12 px (Shift: 48 px). |
 | Ctrl/Cmd + A | Select every table. |
+| ⌘Z / ⇧⌘Z (macOS), Ctrl+Z / Ctrl+Y or Ctrl+Shift+Z (Windows, Linux) | Undo / Redo in the diagram. Only while the diagram has focus; in the code panel and text fields they undo text. |
 | Escape | Clear the selection or highlight; cancel a drag. |
 | Delete | In Edit Schema mode, remove the selected relationship from the draft. |
 | Enter on a column's circle | Choose the other end of a new foreign key from a list. |

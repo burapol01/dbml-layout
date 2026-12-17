@@ -190,6 +190,7 @@ var CanvasR34 = (() => {
     "../../src/canvas.cjs"(exports, module) {
       var { Notice } = __require("obsidian");
       var { avoidCards, routeHitsCards } = require_route_avoid();
+      var MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
       var PALETTE = Object.freeze(["#4338CA", "#0F766E", "#B45309", "#BE123C", "#0369A1", "#7C3AED"]);
       var TOOL_ICONS = Object.freeze({
         minus: "M5 12h14",
@@ -200,6 +201,7 @@ var CanvasR34 = (() => {
         grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
         reset: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
         undo: "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+        redo: "M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
         copy: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
         save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
         check: "M20 6L9 17l-5-5",
@@ -1199,6 +1201,7 @@ var CanvasR34 = (() => {
         });
         const tools = toolbar.createDiv({ cls: "dbml-tools" });
         const group = (name, label) => tools.createDiv({ cls: `dbml-group is-${name}`, attr: { role: "group", "aria-label": label } });
+        const historyGroup = inline?.travel ? group("history", "Undo and redo") : null;
         const findGroup = group("find", "Find tables");
         const viewGroup = group("view", "View controls");
         const arrangeGroup = group("arrange", "Arrange layout");
@@ -1275,8 +1278,7 @@ var CanvasR34 = (() => {
             }
             const result = await options.save(layout, labelPositions, savedRoutes);
             if (!disposed) {
-              arrangement = null;
-              if (undo) undo.hidden = true;
+              inline?.saved?.();
               setLayoutState("saved");
               new Notice(options.savedMessage ? options.savedMessage(result) : "Table, label and line positions saved.");
             }
@@ -1289,6 +1291,23 @@ var CanvasR34 = (() => {
           }
         });
         const status = inline && toolbar.createEl("span", { cls: "dbl-status", attr: { role: "status", "aria-live": "polite" } });
+        const historyKeys = MAC ? ["\u2318Z", "\u21E7\u2318Z"] : ["Ctrl+Z", "Ctrl+Y"];
+        const undoBtn = historyGroup && labelTool(historyGroup.createEl("button", { cls: "dbml-undo-btn", attr: { type: "button" } }), "undo", "Undo", "Undo");
+        const redoBtn = historyGroup && labelTool(historyGroup.createEl("button", { cls: "dbml-redo-btn", attr: { type: "button" } }), "redo", "Redo", "Redo");
+        undoBtn?.addEventListener("click", () => {
+          void inline.travel(-1);
+        });
+        redoBtn?.addEventListener("click", () => {
+          void inline.travel(1);
+        });
+        function showHistory({ undo = null, redo = null, enabled = false } = {}) {
+          if (!undoBtn || disposed) return;
+          undoBtn.disabled = !enabled || !undo;
+          redoBtn.disabled = !enabled || !redo;
+          undoBtn.title = undo ? `Undo ${undo} (${historyKeys[0]})` : "Nothing to undo";
+          redoBtn.title = redo ? `Redo ${redo} (${historyKeys[1]})` : "Nothing to redo";
+        }
+        showHistory();
         const unlinkBtn = inline?.unlink ? document.createElement("button") : null;
         if (unlinkBtn) {
           unlinkBtn.type = "button";
@@ -1371,7 +1390,12 @@ var CanvasR34 = (() => {
         }
         const ports = inline?.ports(canvas, wireLayer, status, () => cam.scale, linkPicker);
         let activeTabCard;
-        let arrangement = null, undo, highlighted, lastFind = "", matchIndex = 0;
+        let highlighted, lastFind = "", matchIndex = 0;
+        let interacting = 0;
+        const takeForHistory = () => inline?.record ? takeLayout() : null;
+        const recordLayout = (label, before, merge) => {
+          if (before && !disposed) inline.record(label, before, merge);
+        };
         let jumpAfterSave;
         const routeWays = options.routes?.ways ?? /* @__PURE__ */ new Map();
         const autoRouteKeys = /* @__PURE__ */ new Set();
@@ -1560,6 +1584,8 @@ var CanvasR34 = (() => {
           for (const name of moving) tableEls.get(name)?.classList.add("is-dragging");
           const target = ev.currentTarget;
           target.setPointerCapture(ev.pointerId);
+          const historyBefore = takeForHistory();
+          interacting++;
           let moved = false;
           const onMove = (moveEv) => {
             const dx = (moveEv.clientX - startX) / cam.scale;
@@ -1578,6 +1604,7 @@ var CanvasR34 = (() => {
           };
           const onUp = () => {
             routingPaused = false;
+            interacting--;
             if (moved) markLayoutDirty?.();
             else if (!additive) inline?.pickTable?.(tableName);
             for (const name of moving) tableEls.get(name)?.classList.remove("is-dragging");
@@ -1586,6 +1613,7 @@ var CanvasR34 = (() => {
             target.removeEventListener("pointerup", onUp);
             target.removeEventListener("pointercancel", onUp);
             drawEdges();
+            if (moved) recordLayout(moving.length > 1 ? `Move ${moving.length} tables` : `Move ${tableName}`, historyBefore);
           };
           target.addEventListener("pointermove", onMove);
           target.addEventListener("pointerup", onUp);
@@ -1611,6 +1639,7 @@ var CanvasR34 = (() => {
             syncSelectionClass();
           }
           if (!selected.size) return;
+          const historyBefore = takeForHistory();
           const [dx, dy] = NUDGE_KEYS[ev.key];
           const step = ev.shiftKey ? 48 : 12;
           for (const key of selected) {
@@ -1621,6 +1650,9 @@ var CanvasR34 = (() => {
           }
           invalidatePartialRoutes(selected);
           refreshEdgesSoon();
+          markLayoutDirty?.();
+          const names = [...selected].sort();
+          recordLayout(names.length > 1 ? `Move ${names.length} tables` : `Move ${names[0]}`, historyBefore, "nudge:" + JSON.stringify(names));
           ev.preventDefault();
           ev.stopPropagation();
         }
@@ -2295,9 +2327,13 @@ var CanvasR34 = (() => {
           const drag = labelDrag;
           if (!drag) return;
           labelDrag = null;
+          interacting--;
           if (svg.hasPointerCapture(drag.id)) svg.releasePointerCapture(drag.id);
           if (cancelled) setLabel(drag.key, drag.before, true);
-          else paintLabel(drag.key);
+          else {
+            paintLabel(drag.key);
+            if (drag.moved) recordLayout("Move relationship label", drag.history);
+          }
         }
         function startLabelDrag(ev, hit) {
           if (ev.button !== 0 || labelDrag) return;
@@ -2313,11 +2349,13 @@ var CanvasR34 = (() => {
             key,
             id: ev.pointerId,
             before: labelPositions.get(key),
+            history: takeForHistory(),
             dx: point.x - anchor.x,
             dy: point.y - anchor.y,
             x: ev.clientX,
             y: ev.clientY
           };
+          interacting++;
           svg.setPointerCapture(ev.pointerId);
           paintLabel(key, control);
         }
@@ -2359,7 +2397,9 @@ var CanvasR34 = (() => {
             if (!Object.hasOwn(next, ev.key)) return;
             ev.preventDefault();
             ev.stopPropagation();
+            const historyBefore = takeForHistory();
             setLabel(key, next[ev.key]);
+            recordLayout("Move relationship label", historyBefore, "label:" + key);
           });
         }
         function ahSafe(el, pos) {
@@ -2393,6 +2433,8 @@ var CanvasR34 = (() => {
           const ref = model.refs[refIndex];
           if (!ref) return;
           const which = opts.end === "to" ? "to" : "from";
+          const historyBefore = takeForHistory();
+          interacting++;
           selectedEdgeKey = editKey;
           selectedSeg = `port:${which}`;
           viewport.classList.add("is-edge-dragging");
@@ -2419,6 +2461,7 @@ var CanvasR34 = (() => {
           applySide(boardPointFromClient(ev.clientX, ev.clientY));
           const onMove = (moveEv) => applySide(boardPointFromClient(moveEv.clientX, moveEv.clientY));
           const onUp = () => {
+            interacting--;
             viewport.classList.remove("is-edge-dragging");
             try {
               svg.releasePointerCapture(ev.pointerId);
@@ -2428,6 +2471,7 @@ var CanvasR34 = (() => {
             svg.removeEventListener("pointerup", onUp);
             svg.removeEventListener("pointercancel", onUp);
             drawEdges();
+            recordLayout("Move line end", historyBefore);
           };
           svg.addEventListener("pointermove", onMove);
           svg.addEventListener("pointerup", onUp);
@@ -2459,6 +2503,8 @@ var CanvasR34 = (() => {
           } else {
             selectedSeg = `c${cornerIndex}`;
           }
+          const historyBefore = takeForHistory();
+          interacting++;
           const topology = clonePts(base);
           autoRouteKeys.delete(editKey);
           autoRouteSigs.delete(editKey);
@@ -2484,6 +2530,7 @@ var CanvasR34 = (() => {
           const onUp = () => {
             const cleaned = collapseColinear(pinEnds(routeWays.get(editKey) || topology));
             routeWays.set(editKey, cleaned);
+            interacting--;
             viewport.classList.remove("is-edge-dragging", "is-axis-v", "is-axis-h");
             try {
               svg.releasePointerCapture(ev.pointerId);
@@ -2493,6 +2540,7 @@ var CanvasR34 = (() => {
             svg.removeEventListener("pointerup", onUp);
             svg.removeEventListener("pointercancel", onUp);
             drawEdges();
+            recordLayout("Reshape line", historyBefore);
           };
           svg.addEventListener("pointermove", onMove);
           svg.addEventListener("pointerup", onUp);
@@ -2676,7 +2724,7 @@ var CanvasR34 = (() => {
             new Notice("Add at least two tables to arrange.");
             return;
           }
-          if (undo && !arrangement) arrangement = { ...snapshot(), ways: new Map(routeWays), sides: new Map(routeSides), autoWays: new Set(autoRouteKeys) };
+          const historyBefore = takeForHistory();
           beautifulBtn.disabled = true;
           beautifulBtn.classList.add("is-active");
           labelTool(beautifulBtn, "sparkle", "Arranging\u2026", "Arranging\u2026");
@@ -2709,8 +2757,8 @@ var CanvasR34 = (() => {
               drawEdges();
               fitToView();
             });
-            if (undo) undo.hidden = false;
             markLayoutDirty?.();
+            recordLayout("Beautiful", historyBefore);
             new Notice("Columns expanded, tables arranged and connectors routed.");
           } catch (err) {
             new Notice(`Could not arrange the diagram: ${err && err.message ? err.message : String(err)}`);
@@ -2723,6 +2771,7 @@ var CanvasR34 = (() => {
           runBeautifulMode();
         });
         resetLayout.addEventListener("click", () => {
+          const historyBefore = takeForHistory();
           model.positions = /* @__PURE__ */ new Map();
           const next = autoLayout(model, cardWidth);
           for (const [name, pos] of next) layout.set(name, { ...pos });
@@ -2738,6 +2787,7 @@ var CanvasR34 = (() => {
           syncSelectionClass();
           markLayoutDirty?.();
           fitToView(true);
+          recordLayout("Reset Layout", historyBefore);
         });
         copyBtn.addEventListener("click", async () => {
           try {
@@ -2761,6 +2811,60 @@ var CanvasR34 = (() => {
             layout.set(name, { ...p });
             placeCard(name);
           }
+        }
+        function takeLayout() {
+          const keyOf = new Map(model.refs.map((ref, index) => [`edge:${index}`, edgeLabelKey(ref)]));
+          const routes = /* @__PURE__ */ new Map();
+          for (const [edge, key] of keyOf) {
+            if (!routeWays.has(edge) && !routeSides.has(edge)) continue;
+            routes.set(key, {
+              points: routeWays.has(edge) ? routeWays.get(edge).map((p) => ({ x: p.x, y: p.y })) : null,
+              sides: routeSides.has(edge) ? { ...routeSides.get(edge) } : null,
+              auto: autoRouteKeys.has(edge)
+            });
+          }
+          return {
+            positions: [...layout].map(([name, p]) => [name, { x: p.x, y: p.y }]),
+            labels: labelPositions ? [...labelPositions] : [],
+            routes: [...routes],
+            expanded: [...expandedTables]
+          };
+        }
+        function applyLayout(next, { expanded = false } = {}) {
+          if (!next || disposed) return;
+          if (expanded) {
+            const want = new Set(next.expanded);
+            for (const [name, card] of tableEls) {
+              if (want.has(name) === expandedTables.has(name)) continue;
+              if (want.has(name)) expandedTables.add(name);
+              else expandedTables.delete(name);
+              const table = model.tableByName.get(name), body = card.querySelector(".dbml-card-body");
+              if (table && body) paintCardBody(table, body);
+            }
+          }
+          setPositions(next.positions.filter(([name]) => tableEls.has(name)));
+          if (labelPositions) {
+            labelPositions.clear();
+            for (const [key, value] of next.labels) labelPositions.set(key, value);
+          }
+          const edgeOf = new Map(model.refs.map((ref, index) => [edgeLabelKey(ref), `edge:${index}`]));
+          routeWays.clear();
+          routeSides.clear();
+          autoRouteKeys.clear();
+          autoRouteSigs.clear();
+          for (const [key, route] of next.routes) {
+            const edge = edgeOf.get(key);
+            if (!edge) continue;
+            if (route.points) routeWays.set(edge, route.points.map((p) => ({ x: p.x, y: p.y })));
+            if (route.sides) routeSides.set(edge, { ...route.sides });
+            if (route.auto) autoRouteKeys.add(edge);
+          }
+          selected.clear();
+          clearEdgeSelection();
+          flowParent = null;
+          syncSelectionClass();
+          syncWorldSurface();
+          drawEdges();
         }
         if (inline) {
           let reveal = function(name, focus = false, created = false) {
@@ -2832,9 +2936,6 @@ var CanvasR34 = (() => {
           focusMatch.addEventListener("click", () => find(true));
           const auto = labelTool(arrangeGroup.createEl("button", { attr: { type: "button", title: "Auto Arrange \xB7 pack tables by measured size" } }), "grid", "Auto Arrange", "Arrange");
           arrangeGroup.insertBefore(auto, selectAllBtn);
-          undo = labelTool(arrangeGroup.createEl("button", { cls: "dbml-undo-btn", attr: { type: "button", title: "Undo Layout \xB7 restore the layout before Beautiful or Auto Arrange" } }), "undo", "Undo Layout", "Undo");
-          arrangeGroup.insertBefore(undo, selectAllBtn);
-          undo.hidden = true;
           jump.disabled = focusMatch.disabled = search.disabled = auto.disabled = !tableEls.size;
           inline.hold(snapshot, () => {
             syncAllNameAccess();
@@ -2853,50 +2954,20 @@ var CanvasR34 = (() => {
               if (!checking) positionSave.click();
               return true;
             }
-            if (id === "undo-layout" && arrangement && !undo.hidden && inline.canSaveLayout()) {
-              if (!checking) undo.click();
-              return true;
-            }
             return false;
           });
           auto.addEventListener("click", () => {
             if (!inline.canSaveLayout() || beautifulBtn.disabled) return;
-            if (!arrangement) arrangement = { ...snapshot(), ways: new Map(routeWays), sides: new Map(routeSides), autoWays: new Set(autoRouteKeys) };
+            const historyBefore = takeForHistory();
             setPositions(pack());
             routeWays.clear();
             routeSides.clear();
             autoRouteKeys.clear();
             autoRouteSigs.clear();
-            undo.hidden = false;
             fitToView(true);
             markLayoutDirty?.();
             status.textContent = "Layout preview \xB7 Save Positions to keep it";
-          });
-          undo.addEventListener("click", () => {
-            if (!arrangement || !inline.canSaveLayout()) return;
-            const wasExpanded = new Set(arrangement.expanded || []);
-            for (const [name, card] of tableEls) {
-              if (wasExpanded.has(name) === expandedTables.has(name)) continue;
-              if (wasExpanded.has(name)) expandedTables.add(name);
-              else expandedTables.delete(name);
-              const table = model.tableByName.get(name), body = card.querySelector(".dbml-card-body");
-              if (table && body) paintCardBody(table, body);
-            }
-            setPositions(arrangement.positions);
-            Object.assign(cam, arrangement.cam);
-            routeWays.clear();
-            routeSides.clear();
-            autoRouteKeys.clear();
-            autoRouteSigs.clear();
-            for (const e of arrangement.ways) routeWays.set(...e);
-            for (const e of arrangement.sides) routeSides.set(...e);
-            for (const key of arrangement.autoWays || []) autoRouteKeys.add(key);
-            arrangement = null;
-            undo.hidden = true;
-            applyCamera();
-            syncWorldSurface();
-            drawEdges();
-            status.textContent = "Layout restored.";
+            recordLayout("Auto Arrange", historyBefore);
           });
           if (inline.state?.positions) {
             setPositions([...inline.state.positions].filter(([name]) => tableEls.has(name)));
@@ -3040,6 +3111,16 @@ var CanvasR34 = (() => {
             ev.preventDefault();
             removeSelectedRelationship();
           }
+          if (inline?.travel && (MAC ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey) && !ev.altKey) {
+            const key = String(ev.key).toLowerCase();
+            const dir = key === "z" ? ev.shiftKey ? 1 : -1 : key === "y" && !MAC && !ev.shiftKey ? 1 : 0;
+            if (dir) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              void inline.travel(dir);
+              return;
+            }
+          }
           if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === "a" && (ev.target === host || ev.target.closest?.(".dbml-viewport") === viewport)) {
             ev.preventDefault();
             setSelection([...tableEls.keys()], false);
@@ -3097,6 +3178,15 @@ var CanvasR34 = (() => {
             syncWorldSurface();
             drawEdges();
           } else fitToView(true);
+        });
+        inline?.ready?.({
+          take: takeLayout,
+          apply: applyLayout,
+          setDirty: (dirty) => {
+            if (!positionSave?.disabled) setLayoutState(dirty ? "dirty" : "idle");
+          },
+          idle: () => !disposed && !interacting && !labelDrag && !beautifulBtn.disabled,
+          history: showHistory
         });
         return () => {
           disposed = true;

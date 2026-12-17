@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Undo and Redo, step by step, for the open diagram. Each drag, arrow-key run, Beautiful, Auto Arrange, Reset Layout, label move and line reshape is a step, and so is each schema change (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Undoing a deleted table or relationship also brings back its lines and positions.
+- Buttons and keys: ⌘Z / ⇧⌘Z on macOS, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z elsewhere, only while the diagram has focus; the code panel, text fields and Obsidian keep their own Undo.
+- Undoing a layout change shows the earlier layout; **Save Positions** still decides what is kept. Undoing a schema change writes the file the same way a schema edit does. If the file changed outside the diagram, Undo leaves it unchanged, clears the history and says so.
+- Each open file has its own history for this session; it is not kept after closing the diagram or Obsidian. **Reset Layout** is a separate action, and Undo after it brings back the layout from before.
+- The **Undo Layout** command is now **Undo diagram change** (same command ID, so existing hotkeys keep working), with a new **Redo diagram change** command.
+
 ## 1.2.1
 
 - Organize DBML Layout preferences into folder and display sections.

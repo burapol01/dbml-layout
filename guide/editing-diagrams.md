@@ -6,6 +6,8 @@ Select **Edit Schema** to start editing (it changes to **Done** while you edit).
 
 **Save Table**, **Add Column** and **Change Type** write directly to the file. To review a change first, choose **Preview**, then **Save Changes** or **Cancel**. Pressing Enter in a form field can submit it. **Revert Draft** cannot undo a form save.
 
+**Undo** and **Redo** step back and forward through the changes made in an open diagram: moving tables (one drag or a run of arrow presses is one step), Beautiful, Auto Arrange, Reset Layout, label positions, line shapes, and schema changes (Add Table, Add Column, Change Type, Connect FK, Remove Relationship, Save DBML). Use the buttons, or ⌘Z / ⇧⌘Z on macOS and Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) on Windows and Linux while the diagram has focus. In the code panel and other text fields these keys keep their usual meaning. Undoing a schema step writes the file back, but only if the file still holds what the diagram last saved; if it changed outside the diagram, nothing is written and the history starts over. If the code panel has typing that isn't saved, save or revert it first. The history is kept for each open file until you close it; it is not kept after closing Obsidian.
+
 ## Tables and columns
 
 - **Add Table:** opens a form for the table name and its columns.

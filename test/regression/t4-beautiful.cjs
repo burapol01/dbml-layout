@@ -7,7 +7,7 @@ const file=process.argv[2]||L.TRIP, tag=process.argv[3]||'club62';
  const t0=Date.now(); await btn('Beautiful').click(); await p.waitForFunction(()=>notices.some(m=>/Columns expanded|Could not arrange/.test(m)),null,{timeout:120000}); const dt=Date.now()-t0; await p.waitForTimeout(800);
  const after=await G.measure(p); const flowAfter=await L.state(p);
  await p.screenshot({path:`${L.RT}/t4-${tag}-beautiful.png`});
- await btn('Undo Layout').click(); await p.waitForTimeout(600);
+ await btn('Undo').click(); await p.waitForTimeout(600);
  const undone=await G.measure(p);
  await p.screenshot({path:`${L.RT}/t4-${tag}-undo.png`});
  const out={file:tag,beautifulMs:dt,notices:await p.evaluate(()=>notices.slice(-3)),

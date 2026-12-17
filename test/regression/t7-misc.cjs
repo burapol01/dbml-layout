@@ -15,7 +15,7 @@ const out={};
   const {b,p,errs,btn}=await L.open(fs.readFileSync(FX+f+'.dbml','utf8'),{hide:false}); const r={};
   r.cards=await p.locator('.dbml-card').count(); r.emptyMsg=await p.locator('.dbl-empty').count();
   for(const n of ['Fit diagram to view','Zoom in','Reset zoom']){try{await p.getByTitle(n).click({timeout:2000});}catch(e){r[n]='ERR'}}
-  try{await btn('Beautiful').click({timeout:2000}); await p.waitForTimeout(600); r.beautifulNotice=await p.evaluate(()=>notices.slice(-1)[0]); r.undoVisible=await btn('Undo Layout').isVisible().catch(()=>false);}catch(e){r.beautiful='ERR '+e.message.split('\n')[0]}
+  try{await btn('Beautiful').click({timeout:2000}); await p.waitForTimeout(600); r.beautifulNotice=await p.evaluate(()=>notices.slice(-1)[0]); r.undoVisible=await btn('Undo').isEnabled().catch(()=>false);}catch(e){r.beautiful='ERR '+e.message.split('\n')[0]}
   r.transform=await p.evaluate(()=>document.querySelector('.dbml-canvas')?.style.transform);
   r.errs=errs; await p.screenshot({path:`${L.RT}/t7-${f}.png`}); out['small:'+f]=r; await b.close();}
  // e stale highlight after source edit / undo / drag / add column
@@ -27,7 +27,7 @@ const out={};
  { const {b,p,errs,btn}=await L.open(fs.readFileSync(L.TRIP,'utf8'));
    await btn('Beautiful').click(); await p.waitForFunction(()=>notices.some(m=>/Columns expanded/.test(m))); await p.waitForTimeout(600);
    await L.clickHead(p,'Users'); const s0=await L.state(p);
-   await btn('Undo Layout').click(); await p.waitForTimeout(500); const s1=await L.state(p);
+   await btn('Undo').click(); await p.waitForTimeout(500); const s1=await L.state(p);
    const align=await p.evaluate(()=>{const ds=[...document.querySelectorAll('.dbml-flow-layer path')].map(d=>d.getAttribute('d')); const es=new Set([...document.querySelectorAll('path.dbml-edge.is-flowing')].map(e=>e.getAttribute('d'))); return {dots:ds.length,orphanDots:ds.filter(d=>!es.has(d)).length};});
    out.afterUndoLayout={before:{flowing:s0.flowing,dots:s0.dots},after:{flowing:s1.flowing,dots:s1.dots,keys:s1.flowKey.length},align};
    await p.screenshot({path:L.RT+'/t7-after-undo-highlight.png'});

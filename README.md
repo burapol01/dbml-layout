@@ -76,8 +76,9 @@ DBML also uses `-` for one-to-one and `<>` for many-to-many. For a many-to-many 
 | Action | Effect |
 | --- | --- |
 | Move cards, reshape lines or run **Beautiful** | Preview the layout. **Save Positions** keeps table positions, label positions and in-range hand-shaped routes in plugin data. The DBML stays unchanged. |
+| Choose **Undo** or **Redo** (⌘Z / ⇧⌘Z, or Ctrl+Z / Ctrl+Y, with the diagram focused) | Step back or forward through layout and schema changes made since the diagram was opened. A layout step changes the preview; **Save Positions** still keeps it. A schema step writes the file, unless the file changed outside the diagram. |
 | Type in the code pane, create a relationship or remove one | Preview a draft. **Save DBML** writes the valid draft to the file. **Revert Draft** discards all unsaved schema edits. **Done** leaves edit mode without saving. |
-| Add a table, add a column or change a type in a form | **Preview** shows the proposed changes. **Save Changes** on that screen writes to the file. The direct buttons **Save Table**, **Add Column** and **Change Type** also write immediately. **Revert Draft** cannot undo these saves. |
+| Add a table, add a column or change a type in a form | **Preview** shows the proposed changes. **Save Changes** on that screen writes to the file. The direct buttons **Save Table**, **Add Column** and **Change Type** also write immediately. **Revert Draft** cannot undo these saves; **Undo** can. |
 | Interact with a diagram in a Markdown note | The preview is read-only. Moving cards there is temporary. Edit the linked file or the inline text to change the schema. |
 
 Save or revert a pending schema draft before using the table and column forms or saving positions. Save your layout before switching files.
@@ -109,7 +110,7 @@ The same gesture works for a multi-column unique key. If a column belongs to sev
 
 - Search by table name and press Enter to cycle through matches. Scroll to pan, pinch or use the zoom buttons, and choose **Fit** to see all tables.
 - Drag a header to move a table. Drag across empty space to select several, then move them together. Expand a long card to see hidden columns.
-- **Beautiful** expands the cards, groups related tables and routes lines around them. **Arrange** (**Auto Arrange**) packs cards by size. **Undo Layout** restores the layout before either operation.
+- **Beautiful** expands the cards, groups related tables and routes lines around them. **Arrange** (**Auto Arrange**) packs cards by size. **Undo** restores the layout before either operation.
 - Select a line and drag a segment, corner or handle to change its route. Drag its label to reposition it. Choose **Save Positions**. Automatic routes are recalculated when the diagram opens.
 
 **Check the save notice on large diagrams.** The plugin rounds table positions and shifts the layout right or down if needed to leave a 24 px margin. If any table's top-left corner then exceeds 30,000 px on either axis, the save fails. Move a distant group toward the top-left. If the table positions span more than 29,976 px on either axis, move the tables closer together or use **Reset Layout** before trying again.
@@ -153,7 +154,8 @@ Search for **DBML Layout** in the command palette. Diagram commands depend on th
 | Toggle Edit Schema | Show or hide visual editing controls. |
 | Save DBML | Write a valid schema draft to the file. |
 | Save Positions | Keep the current layout. |
-| Undo Layout | Undo Beautiful or Auto Arrange. |
+| Undo diagram change | Undo the last layout or schema change in the open diagram. |
+| Redo diagram change | Redo what was undone. |
 | Find a Table | Focus the table search box. |
 
 Under **Settings → DBML Layout**, choose a default folder, initial zoom and Markdown scrolling behavior, then select **Save**. **Auto** uses the active DBML diagram's folder, otherwise the vault root.

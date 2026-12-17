@@ -20,7 +20,7 @@ const dbml=process.argv[2];
  const before=await pos();
  await btn('Beautiful').click(); await p.waitForFunction(()=>notices.some(m=>/Columns expanded/.test(m)));
  assert.notEqual(await pos(),before,'Beautiful moved nothing');
- await btn('Undo Layout').click(); await p.waitForTimeout(300);
+ await btn('Undo').click(); await p.waitForTimeout(300);
  assert.equal(await pos(),before,'Undo after Beautiful did not restore positions');
  const first=await p.evaluate(()=>{const parents=[...document.querySelectorAll('.dbml-card')].map(c=>c.dataset.table);return parents;});
  let flowed=false;

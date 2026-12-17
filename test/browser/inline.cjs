@@ -100,10 +100,17 @@ const assert = require('node:assert/strict');
   assert.equal(await card('Entity61').evaluate(el=>el.classList.contains('is-found')),true);
   assert.ok(await card('Entity61').locator('.dbml-card-head').isVisible());
   const positions=()=>p.locator('.dbml-card').evaluateAll(es=>es.map(e=>[e.dataset.table,e.style.left,e.style.top]));
+  // Already packed: Auto Arrange changes nothing, so there is nothing to undo.
+  await b('Auto Arrange').click();
+  assert.equal(await b('Undo').isDisabled(),true);
+  const head=card('Entity00').locator('.dbml-card-head'), box=await head.boundingBox();
+  await p.mouse.move(box.x+20,box.y+box.height/2); await p.mouse.down();
+  await p.mouse.move(box.x+90,box.y+box.height/2+60,{steps:6}); await p.mouse.up();
   const before=await positions();
   await b('Auto Arrange').click();
+  assert.notDeepEqual(await positions(),before);
   assert.equal(await p.evaluate(()=>Boolean(data.dbmlLayoutV1)),false);
-  await b('Undo Layout').click(); assert.deepEqual(await positions(),before);
+  await b('Undo').click(); assert.deepEqual(await positions(),before);
   await b('Auto Arrange').click(); const order=await positions(); await b('Save Positions').click();
   await p.waitForFunction(()=>Object.keys(data.dbmlLayoutV1?.files?.['f:test.dbml']??{}).length===62);
   assert.equal(await p.evaluate(()=>window.saved),undefined);

@@ -8,6 +8,7 @@ import { controls } from './controls.mjs';
 import { studio } from './studio.mjs';
 import { openDraft, showRecoveryCopy } from './drafts.mjs';
 import { createRenameNoticeHandler } from './rename-notices.cjs';
+import { createHistory } from './history.mjs';
 
 const TYPE = 'dbml-layout-view';
 const damagedOwnMessage = 'Saved layout data couldn’t be read, so this diagram uses the default layout. The data was left unchanged.';
@@ -378,6 +379,7 @@ class LayoutView extends (FileView ?? ItemView) {
     this.pending = 0; // setState calls still waiting on the host
     this.released = false; // set by release/close until a newer setState completes
     this.file = null; // the TFile the diagram was loaded from
+    this.history = null; // undo history of that file while this view shows it (not kept after closing)
   }
   getViewType() { return TYPE; }
   getDisplayText() { return this.path?.split('/').pop() || 'DBML Layout'; }
@@ -390,6 +392,7 @@ class LayoutView extends (FileView ?? ItemView) {
   async onUnloadFile() {
     this.rev++;
     this.file = null;
+    this.history = null;
     this.disposeView?.();
     this.disposeView = null;
     this.token?.close();
@@ -462,6 +465,9 @@ class LayoutView extends (FileView ?? ItemView) {
       const token = this.plugin.layouts.attach(file);
       this.token = token;
       this.file = file;
+      // One history per file: a save reloads this view and keeps it; another file starts its own.
+      if (this.history?.file !== file) this.history = createHistory(file);
+      const history = this.history;
       const vault = this.app.vault;
       const source = await vault.read(file);
       const data = parseDiagram(source);
@@ -536,8 +542,14 @@ class LayoutView extends (FileView ?? ItemView) {
         token.close();
         await this.load(path, ++this.rev, resume);
       };
+      // Undo and redo first check that the file still holds the text this diagram was opened from.
+      const fileCurrent = async () => {
+        if (!again() || file.path !== path || vault.getAbstractFileByPath(path) !== file || this.history !== history) return false;
+        try { return await vault.read(file) === source && again(); } catch { return false; }
+      };
       this.disposeView = studio(this.contentEl,file.name,data,positions,again,
-        source,commit,this.app,saveLayout,ownDamage ? null : saved.labels,{...resume,recovery,initialView:this.plugin.displayPrefs?.initialView,layoutDamaged:saved.damaged,savedRoutes:ownDamage ? undefined : saved.routes});
+        source,commit,this.app,saveLayout,ownDamage ? null : saved.labels,{...resume,recovery,initialView:this.plugin.displayPrefs?.initialView,layoutDamaged:saved.damaged,savedRoutes:ownDamage ? undefined : saved.routes,
+          history,fileCurrent,notify:message => new Notice(message, 8000)});
       if (saved.damaged) new Notice(damagedMessage(saved));
     } catch {
       if (again()) this.message('Could not open the diagram. Close the tab and try again.');
@@ -591,7 +603,9 @@ export default class DbmlLayoutPlugin extends Plugin {
       ['save-positions','Save Positions'],
       ['find-table','Find a Table'],
       ['edit-schema','Toggle Edit Schema'],
-      ['undo-layout','Undo Layout']
+      // 'undo-layout' keeps its id so existing hotkeys still work; it now undoes any diagram change.
+      ['undo-layout','Undo diagram change'],
+      ['redo-layout','Redo diagram change']
     ]) this.addCommand({id,name,checkCallback:checking=>{
       const view=this.app.workspace.getActiveViewOfType?.(LayoutView) ?? this.app.workspace.activeLeaf?.view;
       return this.enabled && view instanceof LayoutView && (view.disposeView?.command?.(id,checking) ?? false);

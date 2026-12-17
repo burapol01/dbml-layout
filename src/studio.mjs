@@ -8,6 +8,11 @@ import { controls, editor } from './controls.mjs';
 import { showRecoveryCopy } from './drafts.mjs';
 import { LARGE_SCHEMA, packCards } from './workspace-layout.mjs';
 import { tableBlocks, blockAt, findAll } from './source-nav.mjs';
+import { sameLayout, sameSavedLayout, expandedChanged, mergeLayout } from './history.mjs';
+
+const OUTSIDE = 'This file changed outside this diagram, so the undo history was cleared and that change was kept. Close and reopen the diagram to continue.';
+const TYPED = 'The DBML draft has typing that Undo doesn’t track. Use Undo in the code panel, or Save DBML or Revert Draft first.';
+const UNSAVED = 'Save DBML or Revert Draft first, so the unsaved DBML isn’t lost.';
 
 export function studio(host, filename, original, saved, alive, source, commit, app, saveLayout, savedLabels = new Map(), resume = {}) {
   const {element, button} = controls(host);
@@ -41,6 +46,12 @@ export function studio(host, filename, original, saved, alive, source, commit, a
   let recovered = recovery?.found ?? null;
   let draftStatus = '';
   let blockCache = {text:null, blocks:[]}, bandRange = null, hits = [], hitIx = -1, markedTable = null, currentInline = null;
+  // Undo history of this file (kept by the view across reloads after a save), the canvas it acts on,
+  // and a check that the file still holds the text this diagram was opened from.
+  const history = resume.history ?? null;
+  const fileCurrent = resume.fileCurrent ?? (async () => true);
+  const notify = resume.notify ?? (() => {});
+  let canvasApi = null, travelling = false, historyMessage = '', canvasDraft = false, cleanLayout = null;
 
   let lastValid = original, lastSource = source.replace(/\r\n?/g,'\n');
   const initial = lastSource;
@@ -61,24 +72,112 @@ export function studio(host, filename, original, saved, alive, source, commit, a
   sourceToggle.className = 'dbml-mode-btn';
   const reset = button('Revert Draft', () => {
     if (busy || formOpen || recovered) return;
-    input.value = initial;
-    checkpoint();
-    numberLines();
-    update();
+    draftEdit('Revert Draft', () => { input.value = initial; });
   });
-  const saveSource = async (next, focusTable, focusColumn) => {
-    if (!valid || waiting || busy || mixed || layoutBusy || !alive()) throw new Error('The editor is not ready.');
+  // File text as Save DBML writes it (the draft is kept with \n line endings).
+  const toFile = text => source.includes('\r\n') ? text.replace(/\n/g,'\r\n') : text;
+  const saveSource = async (next, focusTable, focusColumn, label = 'Save DBML') => {
+    if (!valid || waiting || busy || mixed || layoutBusy || travelling || !alive()) throw new Error('The editor is not ready.');
     busy = true;
     refreshMode();
+    const restore = history?.commit({fileBefore:source, committed:next, layout:canvasLayout(), label, toFile});
     try {
       const state = snapshot?.();
       if (focusColumn && state) state.expanded = [...new Set([...(state.expanded ?? []), focusTable])];
       await commit(next,{editing,sourceOpen:!pane.hidden,state,focusTable,focusColumn});
+    } catch (e) {
+      restore?.();
+      throw e;
     } finally {
       busy = false;
       if (!closed) refreshMode();
     }
   };
+  // A change to the unsaved DBML made from the canvas or a button (not typing): one undo step.
+  // The canvas layout for a step; a draft preview keeps the saved-file positions of what it hides.
+  const canvasLayout = () => canvasApi ? (canvasDraft ? mergeLayout(canvasApi.take(), cleanLayout) : canvasApi.take()) : null;
+  function draftEdit(label, change) {
+    const before = {draft:input.value, layout:canvasLayout()};
+    change();
+    if (history && input.value !== before.draft) {
+      history.awaiting = history.record({kind:'draft', label, before, after:{draft:input.value, layout:null}});
+      history.notice = '';
+    }
+    checkpoint();
+    numberLines();
+    update();
+  }
+  const historyEnabled = () => !!history && !!canvasApi && !closed && alive() && !busy && !layoutBusy && !formOpen
+    && !waiting && !recovered && !travelling;
+  function refreshHistory() {
+    canvasApi?.history({undo:history?.undoStep?.label ?? null, redo:history?.redoStep?.label ?? null, enabled:historyEnabled()});
+  }
+  function rebase(message) {
+    history?.clear(message);
+    report(message, 'error');
+    notify(message);
+    return false;
+  }
+  function showLayout(layout, expanded) {
+    if (!layout || !canvasApi) return;
+    canvasApi.apply(layout, {expanded});
+    if (history?.savedLayout) canvasApi.setDirty(!sameSavedLayout(canvasApi.take(), history.savedLayout));
+  }
+  // Undo (dir -1) or redo (+1) one step. A step that changed the saved file writes the file back
+  // through the same save as a schema edit; first the file is checked against the text this diagram
+  // was opened from, so a change made outside is never overwritten.
+  async function travel(dir) {
+    const step = dir < 0 ? history?.undoStep : history?.redoStep;
+    if (!step || !historyEnabled() || !canvasApi.idle()) return false;
+    const from = dir < 0 ? step.after : step.before, to = dir < 0 ? step.before : step.after;
+    const done = (dir < 0 ? 'Undid ' : 'Redid ') + step.label;
+    travelling = true;
+    refreshMode();
+    try {
+      if (!(await fileCurrent())) return rebase(OUTSIDE);
+      // Something may have changed while the file was read (a drag ended, the view closed).
+      if (closed || !alive() || (dir < 0 ? history.undoStep : history.redoStep) !== step || !canvasApi.idle()) return false;
+      if (step.kind === 'layout') {
+        history.move(dir);
+        showLayout(to.layout, expandedChanged(step));
+        report(done);
+        return true;
+      }
+      if (step.kind === 'draft') {
+        if (input.value !== from.draft) { report(TYPED, 'error'); return false; }
+        history.move(dir);
+        history.onReady = {layout:to.layout, expanded:expandedChanged(step)};
+        historyMessage = done;
+        input.value = to.draft;
+        travelling = false;
+        checkpoint();
+        numberLines();
+        update();
+        return true;
+      }
+      if (input.value !== initial) { report(UNSAVED, 'error'); return false; }
+      if (source !== from.file) return rebase(OUTSIDE);
+      history.move(dir);
+      history.onReady = {layout:to.layout, expanded:expandedChanged(step), message:done};
+      const state = {...snapshot?.(), positions:new Map(to.layout?.positions ?? [])};
+      if (expandedChanged(step)) state.expanded = [...to.layout.expanded];
+      busy = true;
+      refreshMode();
+      try {
+        await commit(to.file,{editing,sourceOpen:!pane.hidden,state});
+      } catch (e) {
+        history.onReady = null;
+        history.move(-dir);
+        busy = false;
+        return rebase((e?.message || 'Could not save the file.') + ' Undo history was cleared.');
+      }
+      return true;
+    } finally {
+      travelling = false;
+      busy = false;
+      if (!closed) refreshMode();
+    }
+  }
   const apply = button('Save DBML', async () => {
     if (apply.disabled) return;
     try {
@@ -191,6 +290,7 @@ export function studio(host, filename, original, saved, alive, source, commit, a
     reset.disabled = !!recovered || !dirty || busy || layoutBusy || formOpen;
     sourceActions.hidden = pane.hidden && !dirty;
     canvas.querySelector('.dbml-viewport')?.toggleAttribute('inert',waiting || busy);
+    refreshHistory();
   }
   function showSource(open) {
     pane.hidden = !open;
@@ -227,19 +327,49 @@ export function studio(host, filename, original, saved, alive, source, commit, a
       initialView:resume.initialView, state, pickTable:name=>pickTable(name), focusTable: !snapshot && resume.focusTable, focusColumn: !snapshot && resume.focusColumn, balance: model.tables.length >= LARGE_SCHEMA, pack:packCards,
       tables:new Map(model.tables.map(t=>[t.id,t])),
       hold(fn, redraw, command){ snapshot=fn; refreshGeometry=redraw; canvasCommand=command; },
+      // The canvas is drawn: fill in or apply what the undo history was waiting for.
+      ready(api){
+        canvasApi=api;
+        canvasDraft=draft;
+        if (history) {
+          if (!history.savedLayout && !draft) history.savedLayout=api.take();
+          const job=history.onReady;
+          history.onReady=null;
+          if (job) {
+            showLayout(job.layout, job.expanded);
+            if (job.message) historyMessage=job.message;
+          }
+          if (history.awaiting) {
+            history.awaiting.after.layout=canvasLayout();
+            history.awaiting=null;
+          }
+          if (!draft) cleanLayout=api.take();
+        }
+        refreshHistory();
+      },
+      record(label, before, merge){
+        if (!history || !canvasApi || closed) return;
+        const after=canvasApi.take();
+        if (sameLayout(before, after)) return;
+        if (!canvasDraft) cleanLayout=after;
+        history.record({kind:'layout', label, before:{layout:canvasDraft ? mergeLayout(before, cleanLayout) : before}, after:{layout:canvasDraft ? mergeLayout(after, cleanLayout) : after}}, merge);
+        history.notice='';
+        refreshHistory();
+      },
+      travel(dir){ return travel(dir); },
+      saved(){ if (history && canvasApi) history.savedLayout=canvasApi.take(); },
       layoutBusy(on){ layoutBusy=on; refreshMode(); },
       // Remove one relationship from the draft; the file changes only on Save DBML.
       unlink(ref){
         if (recovered || !editing || mixed || !valid || waiting || formOpen || busy || layoutBusy || closed || !alive()) return false;
+        let next;
         try {
-          input.value=unlinkRef(input.value,ref);
+          next=unlinkRef(input.value,ref);
         } catch (err) {
           if (liveStatus) { liveStatus.dataset.tone='error'; liveStatus.textContent=err.message; }
           return false;
         }
-        checkpoint();
-        numberLines();
-        update();
+        draftEdit('Remove relationship', () => { input.value=next; });
         return true;
       },
       canSaveLayout(){ return !recovered && valid && !dirty && !waiting && !busy && !layoutBusy && !formOpen && !closed && alive(); },
@@ -275,10 +405,8 @@ export function studio(host, filename, original, saved, alive, source, commit, a
           keyboardTargets(from){ return keyboardTargets(model,from); },
           connect(from,to,keyboard) {
             if (!this.canLink()) return;
-            input.value=linkFields(input.value,model,from,to,to.key);
-            checkpoint();
-            numberLines();
-            update();
+            const next=linkFields(input.value,model,from,to,to.key);
+            draftEdit('Connect foreign key', () => { input.value=next; });
             if (keyboard && !apply.disabled) apply.focus({preventScroll:true});
           }
         },events.signal,picker);
@@ -334,9 +462,10 @@ export function studio(host, filename, original, saved, alive, source, commit, a
       lastSource=input.value;
     }
     draw(lastValid,dirty || !valid,lastSource);
-    report(mixed ? 'Read-only · This file uses mixed line endings.'
+    report([mixed ? 'Read-only · This file uses mixed line endings.'
       : !valid ? problem(model) + ' Showing the last valid diagram.'
-      : dirty ? 'Preview · Unsaved DBML' : '', !valid || mixed ? 'error' : '');
+      : dirty ? 'Preview · Unsaved DBML' : '', historyMessage].filter(Boolean).join(' · '), !valid || mixed ? 'error' : '');
+    historyMessage = '';
   }
   input.addEventListener('scroll',()=>{ gutter.scrollTop=input.scrollTop; paintBand(); });
 
@@ -491,6 +620,12 @@ export function studio(host, filename, original, saved, alive, source, commit, a
   };
   close.command = (id, checking) => {
     if (closed || !alive() || formOpen) return false;
+    if (id === 'undo-layout' || id === 'redo-layout') {
+      const dir = id === 'undo-layout' ? -1 : 1;
+      const ok = historyEnabled() && canvasApi.idle() && !!(dir < 0 ? history.undoStep : history.redoStep);
+      if (ok && !checking) void travel(dir);
+      return ok;
+    }
     const button = id === 'save-dbml' ? apply : id === 'edit-schema' ? visualToggle : null;
     if (!button) return canvasCommand?.(id,checking) ?? false;
     if (button.disabled) return false;

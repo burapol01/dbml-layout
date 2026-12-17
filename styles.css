@@ -895,7 +895,7 @@
 .dbml-shell .dbml-tools .dbml-beautiful-btn .dbml-icon { color: #8b5cf6; }
 .dbml-shell .dbml-tools .dbml-beautiful-btn:disabled { opacity: 1; color: var(--text-normal); }
 .dbml-shell .dbml-tools .dbml-beautiful-btn:disabled .dbml-icon { animation: dbml-spin 1.2s linear infinite; }
-.dbml-shell .dbml-tools .dbml-undo-btn { color: var(--text-accent); }
+.dbml-shell .dbml-tools .dbml-undo-btn:not(:disabled), .dbml-shell .dbml-tools .dbml-redo-btn:not(:disabled) { color: var(--text-accent); }
 @keyframes dbml-spin { to { transform: rotate(360deg); } }
 
 /* Keep: Copy is quiet; Save shows the layout lifecycle. */
@@ -917,8 +917,8 @@
 
 /* Narrow panes: keep icons, drop secondary labels. */
 @container (max-width: 1000px) {
-  .dbml-group.is-arrange .dbml-btn-label { display: none; }
-  .dbml-group.is-arrange button { width: var(--tb-h); padding: 0 !important; }
+  .dbml-group.is-arrange .dbml-btn-label, .dbml-group.is-history .dbml-btn-label { display: none; }
+  .dbml-group.is-arrange button, .dbml-group.is-history button { width: var(--tb-h); padding: 0 !important; }
 }
 @container (max-width: 760px) {
   .dbml-group.is-keep .dbml-btn-label { display: none; }

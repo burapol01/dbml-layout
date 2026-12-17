@@ -338,7 +338,10 @@ export function editor(tool, panel, model, source, commit, onOpen = () => {}, di
       try {
         // R47 (RT-08): after Add Column, expand and show the card so the new row is not hidden under "+N more".
         const owner = action === 'column' ? model.tables.find(t => t.id === args.tableId)?.name : undefined;
-        return {...preview(source, args), focusTable: action === 'table' ? args.name : owner, focusColumn: owner ? args.name : undefined};
+        // The undo history names the step after what the form did.
+        const label = action === 'table' ? 'Add table ' + args.name : action === 'column' ? 'Add column ' + owner + '.' + args.name
+          : 'Change type of ' + (model.tables.find(t => t.id === args.tableId)?.name ?? '') + '.' + args.column;
+        return {...preview(source, args), focusTable: action === 'table' ? args.name : owner, focusColumn: owner ? args.name : undefined, label};
       } catch (e) { error.textContent = e.message; return null; }
     };
     async function persist(draft, submitBtn, alternates) {
@@ -349,7 +352,7 @@ export function editor(tool, panel, model, source, commit, onOpen = () => {}, di
       const label = submitBtn.textContent;
       submitBtn.classList.add('is-busy');
       name.readOnly = true;
-      try { await commit(draft.next, draft.focusTable, draft.focusColumn); }
+      try { await commit(draft.next, draft.focusTable, draft.focusColumn, draft.label); }
       catch (e) {
         error.textContent = e.message;
         name.readOnly = busy = false;

@@ -102,7 +102,7 @@ const nonOverlap=async p=>{
   await p.locator('.dbml-viewport').evaluate(e=>e.dispatchEvent(new WheelEvent('wheel',{deltaY:-28,ctrlKey:true,clientX:250,clientY:200,bubbles:true,cancelable:true})));
   assert.notEqual(await zone(p),beforeZoom,'pinch zoom updates camera');
   await click('Auto Arrange'); await nonOverlap(p); anchors(await rel(p));
-  await click('Undo Layout'); assert.equal((await metrics(p,'wide_table')).x,wide.x);
+  await click('Undo'); assert.equal((await metrics(p,'wide_table')).x,wide.x);
   await click('Beautiful'); await nonOverlap(p); anchors(await rel(p));
   await p.setViewportSize({width:650,height:510}); await click('Fit'); await nonOverlap(p); anchors(await rel(p));
   const disk=await p.evaluate(()=>window.saved); assert.equal(disk,schema);

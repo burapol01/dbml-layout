@@ -4,6 +4,7 @@ const { Notice } = require("obsidian");
 const { avoidCards, routeHitsCards } = require("./route-avoid.cjs");
 
 
+const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const PALETTE = Object.freeze(["#4338CA", "#0F766E", "#B45309", "#BE123C", "#0369A1", "#7C3AED"]);
 // R37 toolbar: 24px stroke icons (Lucide-style geometry, drawn inline so no host icon API is needed).
 const TOOL_ICONS = Object.freeze({
@@ -15,6 +16,7 @@ const TOOL_ICONS = Object.freeze({
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   reset: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
   undo: "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+  redo: "M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
   copy: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
   save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
   check: "M20 6L9 17l-5-5",
@@ -1098,6 +1100,8 @@ function renderDiagram(host, model, options = {}) {
   const tools = toolbar.createDiv({ cls: "dbml-tools" });
   // R37 lifecycle order: mode (prepended by the editor) → find → view → arrange → keep.
   const group = (name, label) => tools.createDiv({ cls: `dbml-group is-${name}`, attr: { role: "group", "aria-label": label } });
+  // Undo/redo for the open file (studio only): table, label and line moves, arranging, and schema edits.
+  const historyGroup = inline?.travel ? group("history", "Undo and redo") : null;
   const findGroup = group("find", "Find tables");
   const viewGroup = group("view", "View controls");
   const arrangeGroup = group("arrange", "Arrange layout");
@@ -1172,8 +1176,7 @@ function renderDiagram(host, model, options = {}) {
       }
       const result = await options.save(layout, labelPositions, savedRoutes);
       if (!disposed) {
-        arrangement = null;
-        if (undo) undo.hidden = true;
+        inline?.saved?.();
         setLayoutState("saved");
         new Notice(options.savedMessage ? options.savedMessage(result) : "Table, label and line positions saved.");
       }
@@ -1186,6 +1189,20 @@ function renderDiagram(host, model, options = {}) {
     }
   });
   const status = inline && toolbar.createEl("span",{cls:"dbl-status",attr:{role:"status","aria-live":"polite"}});
+  const historyKeys = MAC ? ["⌘Z", "⇧⌘Z"] : ["Ctrl+Z", "Ctrl+Y"];
+  const undoBtn = historyGroup && labelTool(historyGroup.createEl("button", { cls: "dbml-undo-btn", attr: { type: "button" } }), "undo", "Undo", "Undo");
+  const redoBtn = historyGroup && labelTool(historyGroup.createEl("button", { cls: "dbml-redo-btn", attr: { type: "button" } }), "redo", "Redo", "Redo");
+  undoBtn?.addEventListener("click", () => { void inline.travel(-1); });
+  redoBtn?.addEventListener("click", () => { void inline.travel(1); });
+  // The studio says what can be undone or redone; the buttons are off when there is nothing.
+  function showHistory({ undo = null, redo = null, enabled = false } = {}) {
+    if (!undoBtn || disposed) return;
+    undoBtn.disabled = !enabled || !undo;
+    redoBtn.disabled = !enabled || !redo;
+    undoBtn.title = undo ? `Undo ${undo} (${historyKeys[0]})` : "Nothing to undo";
+    redoBtn.title = redo ? `Redo ${redo} (${historyKeys[1]})` : "Nothing to redo";
+  }
+  showHistory();
   // Shown only in Edit Schema mode (CSS) while a line is selected.
   const unlinkBtn = inline?.unlink ? document.createElement("button") : null;
   if (unlinkBtn) {
@@ -1277,7 +1294,12 @@ function renderDiagram(host, model, options = {}) {
   }
   const ports = inline?.ports(canvas, wireLayer, status, () => cam.scale, linkPicker);
   let activeTabCard;
-  let arrangement = null, undo, highlighted, lastFind = "", matchIndex = 0;
+  let highlighted, lastFind = "", matchIndex = 0;
+  // Pointer edits in progress (table, line or label drags): undo and redo wait until they end.
+  let interacting = 0;
+  // Layout before an edit, for the undo history (null when this canvas keeps no history).
+  const takeForHistory = () => inline?.record ? takeLayout() : null;
+  const recordLayout = (label, before, merge) => { if (before && !disposed) inline.record(label, before, merge); };
   let jumpAfterSave;
   /** Per-edge orthogonal waypoints (full point list). Each ref is independent. */
   const routeWays = options.routes?.ways ?? new Map();
@@ -1493,6 +1515,8 @@ function renderDiagram(host, model, options = {}) {
 
     const target = ev.currentTarget;
     target.setPointerCapture(ev.pointerId);
+    const historyBefore = takeForHistory();
+    interacting++;
 
     let moved = false;
     const onMove = (moveEv) => {
@@ -1512,6 +1536,7 @@ function renderDiagram(host, model, options = {}) {
     };
     const onUp = () => {
       routingPaused = false;
+      interacting--;
       if (moved) markLayoutDirty?.();
       else if (!additive) inline?.pickTable?.(tableName); // R48: click a table → code jumps to it
       for (const name of moving) tableEls.get(name)?.classList.remove("is-dragging");
@@ -1520,6 +1545,8 @@ function renderDiagram(host, model, options = {}) {
       target.removeEventListener("pointerup", onUp);
       target.removeEventListener("pointercancel", onUp);
       drawEdges();
+      // One drag and release is one step, for one table or the whole selection.
+      if (moved) recordLayout(moving.length > 1 ? `Move ${moving.length} tables` : `Move ${tableName}`, historyBefore);
     };
     target.addEventListener("pointermove", onMove);
     target.addEventListener("pointerup", onUp);
@@ -1550,6 +1577,7 @@ function renderDiagram(host, model, options = {}) {
       syncSelectionClass();
     }
     if (!selected.size) return;
+    const historyBefore = takeForHistory();
     const [dx,dy] = NUDGE_KEYS[ev.key];
     const step = ev.shiftKey ? 48 : 12;
     for (const key of selected) {
@@ -1560,6 +1588,10 @@ function renderDiagram(host, model, options = {}) {
     }
     invalidatePartialRoutes(selected);
     refreshEdgesSoon();
+    markLayoutDirty?.();
+    // Arrow presses in a row on the same tables are one step.
+    const names = [...selected].sort();
+    recordLayout(names.length > 1 ? `Move ${names.length} tables` : `Move ${names[0]}`, historyBefore, "nudge:" + JSON.stringify(names));
     ev.preventDefault();
     ev.stopPropagation();
   }
@@ -2284,9 +2316,13 @@ function renderDiagram(host, model, options = {}) {
     const drag = labelDrag;
     if (!drag) return;
     labelDrag = null;
+    interacting--;
     if (svg.hasPointerCapture(drag.id)) svg.releasePointerCapture(drag.id);
     if (cancelled) setLabel(drag.key, drag.before, true);
-    else paintLabel(drag.key);
+    else {
+      paintLabel(drag.key);
+      if (drag.moved) recordLayout("Move relationship label", drag.history);
+    }
   }
 
   function startLabelDrag(ev, hit) {
@@ -2299,8 +2335,9 @@ function renderDiagram(host, model, options = {}) {
     hit.focus({preventScroll: true});
     const point = boardPointFromClient(ev.clientX, ev.clientY);
     const anchor = control.path.getPointAtLength(control.total * currentLabel(key));
-    labelDrag = { key, id: ev.pointerId, before: labelPositions.get(key),
+    labelDrag = { key, id: ev.pointerId, before: labelPositions.get(key), history: takeForHistory(),
       dx: point.x - anchor.x, dy: point.y - anchor.y, x: ev.clientX, y: ev.clientY };
+    interacting++;
     svg.setPointerCapture(ev.pointerId);
     paintLabel(key, control);
   }
@@ -2333,7 +2370,9 @@ function renderDiagram(host, model, options = {}) {
       if (!Object.hasOwn(next, ev.key)) return;
       ev.preventDefault();
       ev.stopPropagation();
+      const historyBefore = takeForHistory();
       setLabel(key, next[ev.key]);
+      recordLayout("Move relationship label", historyBefore, "label:" + key);
     });
   }
 
@@ -2370,6 +2409,8 @@ function renderDiagram(host, model, options = {}) {
     const ref = model.refs[refIndex];
     if (!ref) return;
     const which = opts.end === "to" ? "to" : "from";
+    const historyBefore = takeForHistory();
+    interacting++;
     selectedEdgeKey = editKey;
     selectedSeg = `port:${which}`;
     viewport.classList.add("is-edge-dragging");
@@ -2400,6 +2441,7 @@ function renderDiagram(host, model, options = {}) {
 
     const onMove = (moveEv) => applySide(boardPointFromClient(moveEv.clientX, moveEv.clientY));
     const onUp = () => {
+      interacting--;
       viewport.classList.remove("is-edge-dragging");
       try {
         svg.releasePointerCapture(ev.pointerId);
@@ -2410,6 +2452,7 @@ function renderDiagram(host, model, options = {}) {
       svg.removeEventListener("pointerup", onUp);
       svg.removeEventListener("pointercancel", onUp);
       drawEdges();
+      recordLayout("Move line end", historyBefore);
     };
     svg.addEventListener("pointermove", onMove);
     svg.addEventListener("pointerup", onUp);
@@ -2450,6 +2493,8 @@ function renderDiagram(host, model, options = {}) {
       selectedSeg = `c${cornerIndex}`;
     }
 
+    const historyBefore = takeForHistory();
+    interacting++;
     const topology = clonePts(base);
     autoRouteKeys.delete(editKey);
     autoRouteSigs.delete(editKey);
@@ -2481,6 +2526,7 @@ function renderDiagram(host, model, options = {}) {
     const onUp = () => {
       const cleaned = collapseColinear(pinEnds(routeWays.get(editKey) || topology));
       routeWays.set(editKey, cleaned);
+      interacting--;
       viewport.classList.remove("is-edge-dragging", "is-axis-v", "is-axis-h");
       try {
         svg.releasePointerCapture(ev.pointerId);
@@ -2491,6 +2537,7 @@ function renderDiagram(host, model, options = {}) {
       svg.removeEventListener("pointerup", onUp);
       svg.removeEventListener("pointercancel", onUp);
       drawEdges();
+      recordLayout("Reshape line", historyBefore);
     };
     svg.addEventListener("pointermove", onMove);
     svg.addEventListener("pointerup", onUp);
@@ -2685,7 +2732,7 @@ function renderDiagram(host, model, options = {}) {
       return;
     }
     // R43/R46: keep the layout and the expanded cards from *before* Beautiful expands them, for Undo.
-    if (undo && !arrangement) arrangement = { ...snapshot(), ways: new Map(routeWays), sides: new Map(routeSides), autoWays: new Set(autoRouteKeys) };
+    const historyBefore = takeForHistory();
     beautifulBtn.disabled = true;
     beautifulBtn.classList.add("is-active");
     labelTool(beautifulBtn, "sparkle", "Arranging…", "Arranging…");
@@ -2721,8 +2768,8 @@ function renderDiagram(host, model, options = {}) {
         drawEdges();
         fitToView();
       });
-      if (undo) undo.hidden = false;
       markLayoutDirty?.();
+      recordLayout("Beautiful", historyBefore);
       new Notice("Columns expanded, tables arranged and connectors routed.");
     } catch (err) {
       new Notice(`Could not arrange the diagram: ${err && err.message ? err.message : String(err)}`);
@@ -2737,6 +2784,8 @@ function renderDiagram(host, model, options = {}) {
   });
 
   resetLayout.addEventListener("click", () => {
+    // Reset Layout is its own step: Undo puts back the layout from before it.
+    const historyBefore = takeForHistory();
     model.positions = new Map();
     const next = autoLayout(model, cardWidth);
     for (const [name, pos] of next) layout.set(name, { ...pos });
@@ -2752,6 +2801,7 @@ function renderDiagram(host, model, options = {}) {
     syncSelectionClass();
     markLayoutDirty?.();
     fitToView(true);
+    recordLayout("Reset Layout", historyBefore);
   });
   copyBtn.addEventListener("click", async () => {
     try {
@@ -2776,6 +2826,61 @@ function renderDiagram(host, model, options = {}) {
       layout.set(name,{...p});
       placeCard(name);
     }
+  }
+  // The layout as the undo history keeps it. Lines and labels are keyed by relationship (as they are
+  // saved), not by their index in this render, so a step still finds them after a schema edit.
+  function takeLayout() {
+    const keyOf = new Map(model.refs.map((ref, index) => [`edge:${index}`, edgeLabelKey(ref)]));
+    const routes = new Map();
+    for (const [edge, key] of keyOf) {
+      if (!routeWays.has(edge) && !routeSides.has(edge)) continue;
+      routes.set(key, {
+        points: routeWays.has(edge) ? routeWays.get(edge).map(p => ({ x: p.x, y: p.y })) : null,
+        sides: routeSides.has(edge) ? { ...routeSides.get(edge) } : null,
+        auto: autoRouteKeys.has(edge),
+      });
+    }
+    return {
+      positions: [...layout].map(([name, p]) => [name, { x: p.x, y: p.y }]),
+      labels: labelPositions ? [...labelPositions] : [],
+      routes: [...routes],
+      expanded: [...expandedTables],
+    };
+  }
+  function applyLayout(next, { expanded = false } = {}) {
+    if (!next || disposed) return;
+    if (expanded) {
+      const want = new Set(next.expanded);
+      for (const [name, card] of tableEls) {
+        if (want.has(name) === expandedTables.has(name)) continue;
+        if (want.has(name)) expandedTables.add(name); else expandedTables.delete(name);
+        const table = model.tableByName.get(name), body = card.querySelector(".dbml-card-body");
+        if (table && body) paintCardBody(table, body);
+      }
+    }
+    setPositions(next.positions.filter(([name]) => tableEls.has(name)));
+    if (labelPositions) {
+      labelPositions.clear();
+      for (const [key, value] of next.labels) labelPositions.set(key, value);
+    }
+    const edgeOf = new Map(model.refs.map((ref, index) => [edgeLabelKey(ref), `edge:${index}`]));
+    routeWays.clear();
+    routeSides.clear();
+    autoRouteKeys.clear();
+    autoRouteSigs.clear();
+    for (const [key, route] of next.routes) {
+      const edge = edgeOf.get(key);
+      if (!edge) continue;
+      if (route.points) routeWays.set(edge, route.points.map(p => ({ x: p.x, y: p.y })));
+      if (route.sides) routeSides.set(edge, { ...route.sides });
+      if (route.auto) autoRouteKeys.add(edge);
+    }
+    selected.clear();
+    clearEdgeSelection();
+    flowParent = null;
+    syncSelectionClass();
+    syncWorldSurface();
+    drawEdges();
   }
   if (inline) {
     const searchBox = findGroup.createDiv({ cls: "dbml-search" });
@@ -2841,9 +2946,6 @@ function renderDiagram(host, model, options = {}) {
     focusMatch.addEventListener("click",()=>find(true));
     const auto = labelTool(arrangeGroup.createEl("button",{attr:{type:"button",title:"Auto Arrange · pack tables by measured size"}}),"grid","Auto Arrange","Arrange");
     arrangeGroup.insertBefore(auto, selectAllBtn);
-    undo = labelTool(arrangeGroup.createEl("button",{cls:"dbml-undo-btn",attr:{type:"button",title:"Undo Layout · restore the layout before Beautiful or Auto Arrange"}}),"undo","Undo Layout","Undo");
-    arrangeGroup.insertBefore(undo, selectAllBtn);
-    undo.hidden = true;
     jump.disabled = focusMatch.disabled = search.disabled = auto.disabled = !tableEls.size;
     inline.hold(snapshot,()=>{ syncAllNameAccess(); syncWorldSurface(); drawEdges(); },(id,checking)=>{
       if (disposed) return false;
@@ -2855,10 +2957,6 @@ function renderDiagram(host, model, options = {}) {
         if (!checking) positionSave.click();
         return true;
       }
-      if (id === "undo-layout" && arrangement && !undo.hidden && inline.canSaveLayout()) {
-        if (!checking) undo.click();
-        return true;
-      }
       return false;
     });
     function pack() {
@@ -2866,43 +2964,16 @@ function renderDiagram(host, model, options = {}) {
     }
     auto.addEventListener("click",()=>{
       if (!inline.canSaveLayout() || beautifulBtn.disabled) return;
-      if (!arrangement) arrangement={...snapshot(),ways:new Map(routeWays),sides:new Map(routeSides),autoWays:new Set(autoRouteKeys)};
+      const historyBefore = takeForHistory();
       setPositions(pack());
       routeWays.clear();
       routeSides.clear();
       autoRouteKeys.clear();
       autoRouteSigs.clear();
-      undo.hidden=false;
       fitToView(true);
       markLayoutDirty?.();
       status.textContent="Layout preview · Save Positions to keep it";
-    });
-    undo.addEventListener("click",()=>{
-      if (!arrangement || !inline.canSaveLayout()) return;
-      // R46: Beautiful also expands every card; restore which cards were expanded, or the old
-      // positions no longer fit the taller cards and they overlap.
-      const wasExpanded = new Set(arrangement.expanded || []);
-      for (const [name, card] of tableEls) {
-        if (wasExpanded.has(name) === expandedTables.has(name)) continue;
-        if (wasExpanded.has(name)) expandedTables.add(name); else expandedTables.delete(name);
-        const table = model.tableByName.get(name), body = card.querySelector(".dbml-card-body");
-        if (table && body) paintCardBody(table, body);
-      }
-      setPositions(arrangement.positions);
-      Object.assign(cam,arrangement.cam);
-      routeWays.clear();
-      routeSides.clear();
-      autoRouteKeys.clear();
-      autoRouteSigs.clear();
-      for (const e of arrangement.ways) routeWays.set(...e);
-      for (const e of arrangement.sides) routeSides.set(...e);
-      for (const key of arrangement.autoWays || []) autoRouteKeys.add(key);
-      arrangement=null;
-      undo.hidden=true;
-      applyCamera();
-      syncWorldSurface();
-      drawEdges();
-      status.textContent="Layout restored.";
+      recordLayout("Auto Arrange", historyBefore);
     });
     if (inline.state?.positions) {
       setPositions([...inline.state.positions].filter(([name])=>tableEls.has(name)));
@@ -3060,6 +3131,18 @@ function renderDiagram(host, model, options = {}) {
       ev.preventDefault();
       removeSelectedRelationship();
     }
+    // Undo/redo only while focus is in this canvas (not its text fields): ⌘Z / ⇧⌘Z on macOS,
+    // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z elsewhere. The code panel and Obsidian keep their own Undo.
+    if (inline?.travel && (MAC ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey) && !ev.altKey) {
+      const key = String(ev.key).toLowerCase();
+      const dir = key === "z" ? (ev.shiftKey ? 1 : -1) : key === "y" && !MAC && !ev.shiftKey ? 1 : 0;
+      if (dir) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        void inline.travel(dir);
+        return;
+      }
+    }
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === "a"
       && (ev.target === host || ev.target.closest?.(".dbml-viewport") === viewport)) {
       ev.preventDefault();
@@ -3121,6 +3204,14 @@ function renderDiagram(host, model, options = {}) {
       syncWorldSurface();
       drawEdges();
     } else fitToView(true);
+  });
+
+  inline?.ready?.({
+    take: takeLayout,
+    apply: applyLayout,
+    setDirty: dirty => { if (!positionSave?.disabled) setLayoutState(dirty ? "dirty" : "idle"); },
+    idle: () => !disposed && !interacting && !labelDrag && !beautifulBtn.disabled,
+    history: showHistory,
   });
 
   return () => {

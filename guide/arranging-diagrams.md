@@ -16,7 +16,7 @@ Arranging changes only where things are drawn. It never changes your `.dbml` fil
 - Drag a table by its header. Drag an empty area to select several tables, or use **Select All**; then drag one to move them together.
 - With a table focused, the arrow keys move it 12 px; Shift + arrow moves 48 px.
 - **Beautiful** expands every card, places related tables next to each other and routes lines around cards. **Auto Arrange** packs tables by their size.
-- **Undo Layout** puts back the layout from before Beautiful or Auto Arrange. **Reset Layout** returns to the default layout.
+- **Undo** and **Redo** step through layout changes one at a time: a drag, a run of arrow presses, Beautiful, Auto Arrange, Reset Layout, a label move or a line reshape. **Reset Layout** returns to the default layout; **Undo** after it brings the earlier layout back. Undo changes the preview only: choose **Save Positions** to keep the result.
 
 ## Columns on long tables
 
