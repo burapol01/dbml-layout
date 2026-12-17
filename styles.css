@@ -1157,9 +1157,126 @@
 .dbl-settings-footer button { min-width: 5.5rem; }
 .dbl-settings :is(button, input, select):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 
-.dbl-transfer { max-width: min(36rem, 100%); max-height: 75vh; overflow-y: auto; }
-.dbl-transfer > details, .dbl-transfer > output, .dbl-transfer > label { display: block; }
-.dbl-transfer-preview { max-height: min(14rem, 35vh); overflow: auto; white-space: pre-wrap; }
+/* Import / Export dialog (1.2.3 UI): tabs → format cards → destination → result → actions. */
+.modal.dbl-transfer-modal { width: min(42rem, 94vw); max-width: 94vw; }
+.dbl-transfer {
+  display: flex; flex-direction: column; gap: 14px; max-height: min(78vh, 52rem); overflow-y: auto;
+  font-family: var(--font-interface); font-size: var(--font-ui-small); color: var(--text-normal);
+}
+.dbl-transfer * { box-sizing: border-box; }
+.dbl-transfer [hidden] { display: none !important; }
+.dbl-transfer-head h3 { margin: 0; font-size: var(--font-ui-large); font-weight: var(--font-bold, 700); }
+.dbl-transfer-head p { margin: 4px 0 0; color: var(--text-muted); }
 
-.dbl-transfer-image { display: block; max-width: 100%; max-height: min(16rem, 38vh); object-fit: contain; background: white; }
-.dbl-transfer-image[hidden] { display: none; }
+.dbl-transfer fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dbl-transfer .dbl-choice { position: relative; cursor: pointer; }
+/* The radio covers its card: the card is the hit target, the native input keeps keyboard and a11y. */
+.dbl-transfer .dbl-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.dbl-transfer fieldset:disabled .dbl-choice { cursor: default; opacity: .6; }
+
+.dbl-transfer-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px;
+  border-radius: 10px; background: var(--background-modifier-hover);
+}
+.dbl-transfer-tabs .dbl-choice {
+  display: flex; justify-content: center; padding: 7px 10px; border-radius: 7px;
+  color: var(--text-muted); transition: background-color .12s, color .12s;
+}
+.dbl-transfer-tabs .dbl-choice:hover { color: var(--text-normal); }
+.dbl-transfer-tabs .dbl-choice:has(input:checked) {
+  background: var(--background-primary); color: var(--text-normal); box-shadow: 0 1px 3px #0003;
+}
+.dbl-transfer-tabs strong { font-weight: var(--font-semibold, 600); }
+
+.dbl-transfer-section {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--background-modifier-border);
+  border-radius: 10px; background: var(--background-secondary);
+}
+.dbl-transfer-section h4, .dbl-transfer-label {
+  margin: 0; font-size: var(--font-ui-smaller); font-weight: var(--font-semibold, 600);
+  letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint);
+}
+.dbl-transfer-formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: 6px; }
+.dbl-transfer-formats .dbl-choice {
+  display: grid; gap: 2px; align-content: start; min-height: 4.1rem; padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary);
+  transition: border-color .12s, box-shadow .12s;
+}
+.dbl-transfer-formats .dbl-choice:hover { border-color: var(--interactive-accent-hover, var(--interactive-accent)); }
+.dbl-transfer-formats .dbl-choice:has(input:checked) {
+  border-color: var(--interactive-accent); box-shadow: inset 0 0 0 1px var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 9%, var(--background-primary));
+}
+.dbl-transfer-formats strong { font-size: var(--font-ui-small); }
+.dbl-transfer-formats code { justify-self: start; padding: 0 4px; border-radius: 4px; font-size: 11px; color: var(--text-accent); background: var(--background-modifier-hover); }
+.dbl-transfer-formats small { color: var(--text-muted); font-size: 11px; }
+.dbl-transfer .dbl-choice:has(input:focus-visible) { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.dbl-transfer-help { margin: 0; color: var(--text-muted); line-height: 1.45; }
+
+.dbl-transfer-drop {
+  position: relative; display: grid; gap: 2px; padding: 12px; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--background-modifier-border-hover, var(--background-modifier-border)); border-radius: 8px;
+  background: var(--background-primary);
+}
+.dbl-transfer-drop:hover, .dbl-transfer-drop:has(input:focus-visible) { border-color: var(--interactive-accent); }
+.dbl-transfer-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dbl-transfer-drop small { color: var(--text-muted); overflow-wrap: anywhere; }
+
+.dbl-transfer-folder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dbl-transfer-folder {
+  flex: 1 1 14rem; min-width: 0; padding: 6px 10px; border-radius: 6px; overflow-wrap: anywhere;
+  font-family: var(--font-monospace); font-size: 12px; background: var(--background-primary);
+}
+.dbl-transfer-folder::before { content: "📁 "; }
+.dbl-transfer-picker { flex: none; }
+.dbl-transfer-picker[open] { display: grid; gap: 6px; flex-basis: 100%; }
+.dbl-transfer-picker[open] > summary { justify-self: start; }
+.dbl-transfer-picker > summary {
+  list-style: none; cursor: pointer; padding: 5px 10px; border-radius: 6px; font-size: var(--font-ui-smaller);
+  color: var(--text-accent); background: var(--background-modifier-hover);
+}
+.dbl-transfer-picker > summary::-webkit-details-marker { display: none; }
+.dbl-transfer-picker[open] > summary { color: var(--text-normal); }
+.dbl-transfer-picker > input { width: 100%; }
+.dbl-transfer .dbl-folders { display: grid; gap: 2px; max-height: 9rem; overflow: auto; padding: 4px; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary); }
+.dbl-transfer .dbl-folders button { box-shadow: none; background: transparent; font-size: var(--font-ui-smaller); }
+.dbl-transfer .dbl-folders button:hover { background: var(--background-modifier-hover); }
+.dbl-transfer .dbl-folders button[aria-pressed="true"] { border-inline-start: 3px solid var(--interactive-accent); }
+
+.dbl-transfer-name {
+  display: flex; align-items: stretch; border: 1px solid var(--background-modifier-border); border-radius: 6px;
+  background: var(--background-primary); overflow: hidden;
+}
+.dbl-transfer-name:focus-within { border-color: var(--interactive-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 25%, transparent); }
+.dbl-transfer-name input { flex: 1; min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.dbl-transfer-name input:focus { box-shadow: none; }
+.dbl-transfer-name code {
+  display: flex; align-items: center; padding: 0 10px; font-size: 12px; color: var(--text-muted);
+  border-inline-start: 1px solid var(--background-modifier-border); background: var(--background-secondary);
+}
+.dbl-transfer output { font-family: var(--font-monospace); font-size: 11px; color: var(--text-faint); overflow-wrap: anywhere; }
+.dbl-transfer output[data-tone="error"] { color: var(--text-error); }
+
+.dbl-transfer-result { display: grid; gap: 8px; }
+.dbl-transfer-result:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+.dbl-transfer-receipt:not(:empty) {
+  padding: 8px 10px; border-radius: 8px; border-inline-start: 3px solid var(--color-green, #16a34a);
+  background: color-mix(in srgb, var(--color-green, #16a34a) 10%, transparent);
+}
+.dbl-transfer-receipt p { margin: 4px 0 0; color: var(--text-warning); }
+.dbl-transfer-preview {
+  margin: 0; max-height: min(14rem, 32vh); overflow: auto; white-space: pre-wrap; user-select: text;
+  padding: 10px; border-radius: 8px; font-size: 12px; background: var(--code-background, var(--background-secondary));
+}
+.dbl-transfer-image {
+  display: block; width: 100%; max-height: min(18rem, 38vh); object-fit: contain; padding: 6px;
+  border: 1px solid var(--background-modifier-border); border-radius: 8px; background: #f8fafc;
+}
+
+.dbl-transfer-actions {
+  position: sticky; bottom: -1px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--background-modifier-border); background: var(--background-primary);
+}
+.dbl-transfer-spacer { flex: 1; }
+.dbl-transfer-actions [role="alert"]:not(:empty) { flex-basis: 100%; order: -1; }
+.dbl-transfer.is-busy .mod-cta { cursor: progress; }

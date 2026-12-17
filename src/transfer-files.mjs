@@ -2,7 +2,7 @@ import { destination } from './edits.mjs';
 import { MAX_SOURCE, parseDiagram } from './diagram-model.mjs';
 
 export const MAX_TRANSFER_BYTES = 1024 * 1024;
-const formats = new Set(['dbml', 'sql', 'svg', 'png']);
+const formats = new Set(['dbml', 'sql', 'svg', 'animated.svg', 'png']);
 
 export function transferPath(folder, name, format) {
   if (!formats.has(format)) throw new Error('Unsupported file format.');

@@ -6,6 +6,8 @@ const mod = import('../src/transfer-files.mjs');
 test('new-file targets do not accept paths, reserved filenames, or conflicting extensions', async () => {
   const { transferPath } = await mod;
   assert.equal(transferPath('/', 'Example', 'png'), 'Example.png');
+  assert.equal(transferPath('Out', 'Flow', 'animated.svg'), 'Out/Flow.animated.svg');
+  assert.equal(transferPath('Out', 'Flow.Animated.SVG', 'animated.svg'), 'Out/Flow.animated.svg');
   assert.equal(transferPath('Diagrams', 'ชื่อ.DBML', 'dbml'), 'Diagrams/ชื่อ.dbml');
   for (const name of ['../outside', 'report.pdf', 'CON', 'NUL', 'a\\b', '.hidden', 'name '])
     assert.throws(() => transferPath('/', name, 'svg'));

@@ -9,11 +9,11 @@ const {chromium}=require('playwright-core'), assert=require('node:assert/strict'
     p.on('pageerror', e=>failures.push(e.message));
     const b=n=>p.getByRole('button',{name:n,exact:true});
     const outputs=()=>p.evaluate(()=>window.transferOutputs());
-    const setFormat=k=>p.getByLabel('File format').selectOption(k);
+    const setFormat=k=>p.locator('dialog fieldset[aria-label="File format"] input[value="'+k+'"]').check();
     const setName=n=>p.getByLabel('Output file name',{exact:true}).fill(n);
     const selectFile=(name,text)=>p.locator('dialog input[type=file]').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)});
     const open=()=>b('Import / Export').click();
-    const mode=x=>p.getByLabel('Transfer direction').selectOption(x);
+    const mode=x=>p.locator('dialog fieldset[aria-label="Transfer direction"] input[value="'+x+'"]').check();
     const preview=()=>b('Preview').click();
     const save=()=>b('Save new file').click();
     const closes=()=>p.locator('dialog.dbl-transfer, dialog:has(.dbl-transfer)').waitFor({state:'hidden'});
@@ -64,6 +64,12 @@ const {chromium}=require('playwright-core'), assert=require('node:assert/strict'
     await preview(); await p.waitForFunction(()=>document.querySelector('dialog .dbl-transfer-image')?.naturalWidth > 0); await save(); await closes();
     const svg=Buffer.from((await outputs()).find(x=>x.path==='Diagram.svg').bytes).toString();
     assert.match(svg,/<svg/); assert.match(svg,/users/); assert.doesNotMatch(svg,/<script|foreignObject/);
+    await open(); await setFormat('animated.svg'); await setName('Diagram');
+    assert.equal(await p.locator('dialog .dbl-transfer-name code').innerText(),'.animated.svg');
+    await preview(); await p.waitForFunction(()=>document.querySelector('dialog .dbl-transfer-image')?.naturalWidth > 0); await save(); await closes();
+    const animated=Buffer.from((await outputs()).find(x=>x.path==='Diagram.animated.svg').bytes).toString();
+    assert.match(animated,/<animate attributeName="stroke-dashoffset"/); assert.doesNotMatch(animated,/<script|foreignObject|<style/);
+    assert.doesNotMatch(svg,/<animate/,'plain SVG stays still');
     await open(); await setFormat('png'); await setName('Diagram');
     await preview(); await p.waitForFunction(()=>document.querySelector('dialog .dbl-transfer-image')?.naturalWidth > 0); await save(); await closes();
     const png=(await outputs()).find(x=>x.path==='Diagram.png').bytes;
@@ -81,6 +87,6 @@ const {chromium}=require('playwright-core'), assert=require('node:assert/strict'
     assert.doesNotMatch(roundTrip,/INSERT INTO/i);
     assert.equal(await p.evaluate(()=>window.saved),imported,'SQL export left source alone');
     assert.deepEqual(failures,[]);
-    console.log('Transfer UI: preview, cancellation, case collision, rejected SQL, DBML and image exports verified.');
+    console.log('Transfer UI: preview, cancellation, case collision, rejected SQL, DBML, image and animated SVG exports verified.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

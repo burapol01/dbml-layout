@@ -8,6 +8,9 @@ const MAX_PNG_PIXELS = 12e6;
 const PAD = 28;
 const EDGE_COLORS = { declared: "#15803d", codepath: "#64748b", inferred: "#a16207" };
 const EDGE_DASH = { codepath: "6 4", inferred: "2 4" };
+// Animated export: beads travel each relationship from the parent key (PK) to the child key (FK).
+// The edge path runs child → parent, so a growing dash offset moves the beads toward the child.
+const FLOW_GAP = 18, FLOW_SECONDS = 1.4;
 const XML_CHARS = /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu;
 const esc = value => String(value ?? "").slice(0, 4096).replace(XML_CHARS, "")
   .replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
@@ -45,12 +48,12 @@ function bounds() {
     }
   };
 }
-function outputParts(canvas) {
+function outputParts(canvas, animated = false) {
   const board = canvas.querySelector(":scope > .dbml-board");
   const cardEls = Array.from(board?.querySelectorAll(":scope > .dbml-card") ?? []);
   if (!cardEls.length) throw new Error("There are no tables to export.");
   if (cardEls.length > 512) throw new Error("There are too many tables to export at once.");
-  const extents = bounds(), cards = [], lines = [], labels = [], clips = [];
+  const extents = bounds(), cards = [], lines = [], flows = [], labels = [], clips = [];
   let rowsSeen = 0;
   for (const [i, card] of cardEls.entries()) {
     const x = crop(card, "left"), y = crop(card, "top");
@@ -110,9 +113,14 @@ function outputParts(canvas) {
     extents.add(box.x, box.y, box.width, box.height);
     const title = esc(path.querySelector("title")?.textContent);
     const dash = EDGE_DASH[tone];
-    lines.push('<path d="' + pathData(path) + '" fill="none" stroke="' + EDGE_COLORS[tone] +
-      '" stroke-width="2" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') +
-      '><title>' + title + '</title></path>');
+    const d = pathData(path);
+    lines.push('<path d="' + d + '" fill="none" stroke="' + EDGE_COLORS[tone] +
+      '" stroke-width="2" stroke-linecap="round"' + (dash && !animated ? ' stroke-dasharray="' + dash + '"' : '') +
+      (animated ? ' stroke-opacity=".55"' : '') + '><title>' + title + '</title></path>');
+    // SMIL, not CSS or script: it plays wherever the SVG is shown as an image (Obsidian embeds, browsers).
+    if (animated) flows.push('<path d="' + d + '" fill="none" stroke="' + EDGE_COLORS[tone] +
+      '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 ' + FLOW_GAP + '"><animate attributeName="stroke-dashoffset" from="0" to="' +
+      (FLOW_GAP + 0.1) + '" dur="' + FLOW_SECONDS + 's" repeatCount="indefinite"/></path>');
   }
   for (const mark of edgeSvg?.querySelectorAll(":scope > .dbml-crows, :scope > .dbml-onebar") ?? []) {
     const text = mark.getAttribute("transform") ?? "";
@@ -144,20 +152,22 @@ function outputParts(canvas) {
   const frame = extents.frame();
   const { x, y, w, h } = frame;
   const svgText = (width = w, height = h) => '<svg xmlns="' + XMLNS + '" width="' + width + '" height="' + height + '" viewBox="' + [x,y,w,h].join(" ") + '">' +
-    '<title>DBML Layout diagram</title><defs>' + clips.join("") + '</defs>' +
+    '<title>DBML Layout diagram</title>' +
+    (animated ? '<desc>Animated: dots flow along each relationship from the parent primary key to the child foreign key.</desc>' : '') +
+    '<defs>' + clips.join("") + '</defs>' +
     '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#f8fafc"/>' +
-    '<g font-family="ui-monospace, monospace">' + lines.join("") + labels.join("") + cards.join("") + '</g></svg>';
+    '<g font-family="ui-monospace, monospace">' + lines.join("") + flows.join("") + labels.join("") + cards.join("") + '</g></svg>';
   return { svgText, w, h };
 }
 
 /** Return a local image Blob from the current rendered diagram. Viewport, zoom and pan do not crop it. */
 export async function renderDiagramImage(host, format) {
-  if (format !== "svg" && format !== "png") throw new Error("Choose SVG or PNG for diagram export.");
+  if (format !== "svg" && format !== "png" && format !== "animated.svg") throw new Error("Choose SVG or PNG for diagram export.");
   const canvas = host?.matches?.(".dbml-canvas") ? host : host?.querySelector?.(".dbml-viewport > .dbml-canvas");
   if (!canvas) throw new Error("Open a rendered diagram before exporting it.");
-  const { svgText, w, h } = outputParts(canvas);
+  const { svgText, w, h } = outputParts(canvas, format === "animated.svg");
   const blob = text => new Blob([text], { type: "image/svg+xml" });
-  if (format === "svg") return blob(svgText());
+  if (format !== "png") return blob(svgText());
 
   const scale = Math.min(1, MAX_PNG_SIDE / w, MAX_PNG_SIDE / h, Math.sqrt(MAX_PNG_PIXELS / (w * h)));
   const width = Math.max(1, Math.floor(w * scale)), height = Math.max(1, Math.floor(h * scale));
